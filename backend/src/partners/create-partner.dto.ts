@@ -7,6 +7,10 @@ import {
   IsString,
 } from 'class-validator';
 
+/**
+ * @deprecated Legacy Milestone 10 DTO. Superseded by CreateVendorDto and CreateEngineerDto.
+ * Retained for backward compatibility; not bound to active controller routes.
+ */
 export class CreatePartnerDto {
   @IsString()
   @IsNotEmpty({ message: 'name is required' })

@@ -57,7 +57,7 @@ describe('HTTP API Client (api-client.ts)', () => {
 
     const data = await apiClient.get<{ success: boolean; count: number }>('health/check')
     assert.deepStrictEqual(data, { success: true, count: 5 })
-    assert.strictEqual(capturedUrl, 'http://api.test.local/health/check')
+    assert.strictEqual(capturedUrl, 'http://api.test.local/v1/health/check')
     assert.strictEqual(capturedOptions?.method, 'GET')
     const headers = capturedOptions?.headers as Record<string, string>
     assert.strictEqual(headers['Content-Type'], 'application/json')
@@ -121,17 +121,17 @@ describe('HTTP API Client (api-client.ts)', () => {
     await apiClient.patchAuth('super-admin/config/default_timezone', { config_value: 'UTC' })
 
     assert.strictEqual(captured.length, 3)
-    assert.strictEqual(captured[0].url, 'http://api.test.local/auth/login')
+    assert.strictEqual(captured[0].url, 'http://api.test.local/v1/auth/login')
     assert.strictEqual(captured[0].method, 'POST')
     assert.deepStrictEqual(captured[0].body, { email: 'user@example.com', password: 'secret' })
     assert.strictEqual(captured[0].auth, undefined)
 
-    assert.strictEqual(captured[1].url, 'http://api.test.local/super-admin/locations')
+    assert.strictEqual(captured[1].url, 'http://api.test.local/v1/super-admin/locations')
     assert.strictEqual(captured[1].method, 'POST')
     assert.deepStrictEqual(captured[1].body, { name: 'Austin HQ' })
     assert.strictEqual(captured[1].auth, 'Bearer token-xyz')
 
-    assert.strictEqual(captured[2].url, 'http://api.test.local/super-admin/config/default_timezone')
+    assert.strictEqual(captured[2].url, 'http://api.test.local/v1/super-admin/config/default_timezone')
     assert.strictEqual(captured[2].method, 'PATCH')
     assert.deepStrictEqual(captured[2].body, { config_value: 'UTC' })
     assert.strictEqual(captured[2].auth, 'Bearer token-xyz')

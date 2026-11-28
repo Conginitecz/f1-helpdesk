@@ -1,3 +1,4 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
 
 /**
@@ -8,10 +9,12 @@ import { IsEmail, IsNotEmpty, IsString } from 'class-validator';
  * (we must not reveal which accounts exist).
  */
 export class LoginDto {
+  @ApiProperty()
   @IsEmail()
   @IsNotEmpty()
   email: string;
 
+  @ApiProperty({ format: 'password' })
   @IsString()
   @IsNotEmpty()
   password: string;

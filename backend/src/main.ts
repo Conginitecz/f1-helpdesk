@@ -1,8 +1,9 @@
 import 'dotenv/config';
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DataSource } from 'typeorm';
 import { AppModule } from './app.module.js';
+import { configureApp, isSwaggerEnabled, setupSwagger, swaggerPath } from './configure-app.js';
 
 async function bootstrap() {
   if (!process.env.DATABASE_URL_UNPOOLED) {
@@ -11,29 +12,25 @@ async function bootstrap() {
   if (!process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET is not set in the environment (.env)');
   }
-  let allowedOrigins: string[] = [];
   if (!process.env.CORS_ALLOWED_ORIGINS) {
     throw new Error('CORS_ALLOWED_ORIGINS is not set in the environment (.env)');
   }
-  else {
-    allowedOrigins = process.env.CORS_ALLOWED_ORIGINS.split(';').filter(url => url.trim() !== '');
-    
-  }
-  console.log(allowedOrigins);
-  const app = await NestFactory.create(AppModule);
-  app.enableCors({
-    origin: allowedOrigins,
-    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-    credentials: true,
-  });
-  // Validates + strips DTOs globally (class-validator/class-transformer).
-  app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+  const allowedOrigins = process.env.CORS_ALLOWED_ORIGINS.split(';').filter(
+    (url) => url.trim() !== '',
   );
+
+  const app = await NestFactory.create(AppModule);
+  configureApp(app, { corsOrigins: allowedOrigins });
+  setupSwagger(app);
+
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
   Logger.log(`F1 Help Desk backend listening on port ${port}`);
+  if (isSwaggerEnabled()) {
+    const docsPath = swaggerPath();
+    Logger.log(`Swagger UI: http://localhost:${port}${docsPath}`);
+    Logger.log(`OpenAPI JSON: http://localhost:${port}${docsPath}-json`);
+  }
   const dataSource = app.get(DataSource);
   Logger.log(`Database connection established: ${dataSource.isInitialized}`);
 }

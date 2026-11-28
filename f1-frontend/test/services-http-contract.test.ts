@@ -65,9 +65,9 @@ describe('Service HTTP Contracts & No-Silent-Fallback Verification', () => {
     assert.strictEqual(created.id, '11')
     assert.strictEqual(created.name, 'Dallas DC')
 
-    assert.strictEqual(requests[0].url, 'http://api.test.local/super-admin/locations')
+    assert.strictEqual(requests[0].url, 'http://api.test.local/v1/super-admin/locations')
     assert.strictEqual(requests[0].method, 'GET')
-    assert.strictEqual(requests[1].url, 'http://api.test.local/super-admin/locations')
+    assert.strictEqual(requests[1].url, 'http://api.test.local/v1/super-admin/locations')
     assert.strictEqual(requests[1].method, 'POST')
     assert.deepStrictEqual(requests[1].body, { name: 'Dallas DC' })
   })
@@ -155,9 +155,9 @@ describe('Service HTTP Contracts & No-Silent-Fallback Verification', () => {
     const deactivated = await adminService.deactivate('20')
     assert.strictEqual(deactivated.status, 'INACTIVE')
 
-    assert.strictEqual(requests[0].url, 'http://api.test.local/super-admin/admins')
+    assert.strictEqual(requests[0].url, 'http://api.test.local/v1/super-admin/admins')
     assert.strictEqual(requests[0].method, 'GET')
-    assert.strictEqual(requests[1].url, 'http://api.test.local/super-admin/admins/20/deactivate')
+    assert.strictEqual(requests[1].url, 'http://api.test.local/v1/super-admin/admins/20/deactivate')
     assert.strictEqual(requests[1].method, 'PATCH')
   })
 
@@ -215,10 +215,10 @@ describe('Service HTTP Contracts & No-Silent-Fallback Verification', () => {
 
     // Role-specific listing checks
     await vendorService.list('ADMIN')
-    assert.strictEqual(urls[0], 'http://api.test.local/admin/partners?type=vendor')
+    assert.strictEqual(urls[0], 'http://api.test.local/v1/admin/partners?type=vendor')
 
     await vendorService.list('SUPER_ADMIN')
-    assert.strictEqual(urls[1], 'http://api.test.local/super-admin/partners?type=vendor')
+    assert.strictEqual(urls[1], 'http://api.test.local/v1/super-admin/partners?type=vendor')
 
     // Create check
     const created = await vendorService.create({
@@ -232,7 +232,7 @@ describe('Service HTTP Contracts & No-Silent-Fallback Verification', () => {
 
     assert.strictEqual(created.id, '55')
     assert.strictEqual(created.status, 'PENDING_APPROVAL')
-    assert.strictEqual(urls[2], 'http://api.test.local/admin/partners')
+    assert.strictEqual(urls[2], 'http://api.test.local/v1/admin/partners')
     assert.deepStrictEqual(postBody, {
       name: 'Apex Mechanical',
       phone_number: '555-0199',
@@ -301,7 +301,7 @@ describe('Service HTTP Contracts & No-Silent-Fallback Verification', () => {
       skill: 'Network',
       category: 'Senior',
     })
-    assert.strictEqual(calls[0].url, 'http://api.test.local/admin/partners/service-engineers')
+    assert.strictEqual(calls[0].url, 'http://api.test.local/v1/admin/partners/service-engineers')
     assert.strictEqual(calls[0].method, 'POST')
 
     // Vendor-based Engineer Creation
@@ -318,7 +318,7 @@ describe('Service HTTP Contracts & No-Silent-Fallback Verification', () => {
       skill: 'Electrical',
       category: 'Junior',
     })
-    assert.strictEqual(calls[1].url, 'http://api.test.local/admin/partners/42/service-engineers')
+    assert.strictEqual(calls[1].url, 'http://api.test.local/v1/admin/partners/42/service-engineers')
     assert.strictEqual(calls[1].method, 'POST')
   })
 
@@ -374,11 +374,11 @@ describe('Service HTTP Contracts & No-Silent-Fallback Verification', () => {
 
     const approved = await requestService.decide('REQ-12', 'APPROVED', '')
     assert.strictEqual(approved.status, 'APPROVED')
-    assert.strictEqual(patchedUrls[0], 'http://api.test.local/super-admin/status-requests/12/approve')
+    assert.strictEqual(patchedUrls[0], 'http://api.test.local/v1/super-admin/status-requests/12/approve')
 
     const rejected = await requestService.decide('REQ-12', 'REJECTED', 'Incomplete compliance documents.')
     assert.strictEqual(rejected.status, 'REJECTED')
-    assert.strictEqual(patchedUrls[1], 'http://api.test.local/super-admin/status-requests/12/reject')
+    assert.strictEqual(patchedUrls[1], 'http://api.test.local/v1/super-admin/status-requests/12/reject')
   })
 
   it('requestService rethrows error without silent fallback', async () => {
@@ -434,10 +434,10 @@ describe('Service HTTP Contracts & No-Silent-Fallback Verification', () => {
     }
 
     await inventoryService.list('ADMIN')
-    assert.strictEqual(urls[0], 'http://api.test.local/admin/inventory')
+    assert.strictEqual(urls[0], 'http://api.test.local/v1/admin/inventory')
 
     await inventoryService.list('SUPER_ADMIN', 5)
-    assert.strictEqual(urls[1], 'http://api.test.local/super-admin/inventory?location_id=5')
+    assert.strictEqual(urls[1], 'http://api.test.local/v1/super-admin/inventory?location_id=5')
 
     const created = await inventoryService.create('ADMIN', {
       name: 'Cat6 Cable Reel',
@@ -447,7 +447,7 @@ describe('Service HTTP Contracts & No-Silent-Fallback Verification', () => {
       tax_percentage: '8.25',
     })
     assert.strictEqual(created.id, '88')
-    assert.strictEqual(urls[2], 'http://api.test.local/admin/inventory')
+    assert.strictEqual(urls[2], 'http://api.test.local/v1/admin/inventory')
     assert.deepStrictEqual(postedPayload, {
       name: 'Cat6 Cable Reel',
       price_per_unit: '45.00',
@@ -511,9 +511,9 @@ describe('Service HTTP Contracts & No-Silent-Fallback Verification', () => {
     const updated = await configurationService.update('session_idle_timeout_minutes', '45')
     assert.strictEqual(updated.value, '45')
 
-    assert.strictEqual(requests[0].url, 'http://api.test.local/super-admin/config')
+    assert.strictEqual(requests[0].url, 'http://api.test.local/v1/super-admin/config')
     assert.strictEqual(requests[0].method, 'GET')
-    assert.strictEqual(requests[1].url, 'http://api.test.local/super-admin/config/session_idle_timeout_minutes')
+    assert.strictEqual(requests[1].url, 'http://api.test.local/v1/super-admin/config/session_idle_timeout_minutes')
     assert.strictEqual(requests[1].method, 'PATCH')
     assert.deepStrictEqual(requests[1].body, { config_value: '45' })
   })
@@ -566,17 +566,17 @@ describe('Service HTTP Contracts & No-Silent-Fallback Verification', () => {
 
     // Role-specific listing checks
     const adminItems = await masterDataService.list('ADMIN', 'service_engineer_skill')
-    assert.strictEqual(requests[0].url, 'http://api.test.local/admin/master-data?type=service_engineer_skill')
+    assert.strictEqual(requests[0].url, 'http://api.test.local/v1/admin/master-data?type=service_engineer_skill')
     assert.strictEqual(adminItems[0].text, 'HVAC Certification')
 
     await masterDataService.list('SUPER_ADMIN', 'inventory_category')
-    assert.strictEqual(requests[1].url, 'http://api.test.local/super-admin/master-data?type=inventory_category')
+    assert.strictEqual(requests[1].url, 'http://api.test.local/v1/super-admin/master-data?type=inventory_category')
 
     // Create entry
     const created = await masterDataService.create({ type: 'service_engineer_skill', text: 'Electrical' })
     assert.strictEqual(created.id, '2')
     assert.strictEqual(created.text, 'Electrical')
-    assert.strictEqual(requests[2].url, 'http://api.test.local/super-admin/master-data')
+    assert.strictEqual(requests[2].url, 'http://api.test.local/v1/super-admin/master-data')
     assert.strictEqual(requests[2].method, 'POST')
     assert.deepStrictEqual(requests[2].body, { type: 'service_engineer_skill', text: 'Electrical' })
   })

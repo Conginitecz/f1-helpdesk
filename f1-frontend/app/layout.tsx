@@ -1,6 +1,7 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
+import { GlobalLoader } from '../components/global-loader'
 
 export const metadata: Metadata = {
   title: 'F1 Help Desk | Operations Console',
@@ -41,6 +42,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="antialiased">
+        <GlobalLoader />
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

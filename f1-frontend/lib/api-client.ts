@@ -24,8 +24,21 @@
  * Never store the token in a globally accessible variable.
  */
 
+import { loadingManager } from './loading-manager'
+
+export { loadingManager }
+
 function getBaseUrl(): string {
   return (process.env.NEXT_PUBLIC_API_URL ?? '').replace(/\/$/, '')
+}
+
+/** Product HTTP routes are URI-versioned under /v1 on the NestJS backend. */
+function versionedPath(path: string): string {
+  const clean = path.replace(/^\//, '')
+  if (clean === '' || clean.startsWith('v1/')) {
+    return clean
+  }
+  return `v1/${clean}`
 }
 
 const TOKEN_KEY = 'f1_access_token'
@@ -125,44 +138,49 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     headers['Authorization'] = `Bearer ${token}`
   }
 
-  let response: Response
+  loadingManager.startRequest()
   try {
-    response = await fetch(`${baseUrl}/${path.replace(/^\//, '')}`, {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    })
-  } catch (cause) {
-    throw new ApiNetworkError(cause)
-  }
-
-  // 204 No Content — valid success with no body
-  if (response.status === 204) {
-    return undefined as T
-  }
-
-  // Parse body regardless of status (errors also carry JSON bodies from NestJS)
-  let data: unknown
-  try {
-    data = await response.json()
-  } catch {
-    // Body is not JSON (e.g. plain text error from proxy)
-    if (!response.ok) {
-      throw new ApiError(response.status, `HTTP ${response.status}: ${response.statusText}`)
+    let response: Response
+    try {
+      response = await fetch(`${baseUrl}/${versionedPath(path)}`, {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      })
+    } catch (cause) {
+      throw new ApiNetworkError(cause)
     }
-    return undefined as T
-  }
 
-  if (!response.ok) {
-    // NestJS error shape: { statusCode, message, error? }
-    const errorData = data as { statusCode?: number; message?: string | string[] }
-    const msg = Array.isArray(errorData.message)
-      ? errorData.message.join('; ')
-      : (errorData.message ?? `HTTP ${response.status}`)
-    throw new ApiError(response.status, msg)
-  }
+    // 204 No Content — valid success with no body
+    if (response.status === 204) {
+      return undefined as T
+    }
 
-  return data as T
+    // Parse body regardless of status (errors also carry JSON bodies from NestJS)
+    let data: unknown
+    try {
+      data = await response.json()
+    } catch {
+      // Body is not JSON (e.g. plain text error from proxy)
+      if (!response.ok) {
+        throw new ApiError(response.status, `HTTP ${response.status}: ${response.statusText}`)
+      }
+      return undefined as T
+    }
+
+    if (!response.ok) {
+      // NestJS error shape: { statusCode, message, error? }
+      const errorData = data as { statusCode?: number; message?: string | string[] }
+      const msg = Array.isArray(errorData.message)
+        ? errorData.message.join('; ')
+        : (errorData.message ?? `HTTP ${response.status}`)
+      throw new ApiError(response.status, msg)
+    }
+
+    return data as T
+  } finally {
+    loadingManager.stopRequest()
+  }
 }
 
 // ─── Public API surface ───────────────────────────────────────────────────────

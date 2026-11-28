@@ -28,16 +28,16 @@ describe('Real Authentication Service (auth.ts)', () => {
   })
 
   it('isApiConfigured accurately reflects environment variable presence', () => {
-    // process.env.NEXT_PUBLIC_API_URL = 'http://localhost:xxxx'
+    process.env.NEXT_PUBLIC_API_URL = 'http://localhost:xxxx'
     assert.strictEqual(isApiConfigured(), true)
 
-    // process.env.NEXT_PUBLIC_API_URL = ''
+    process.env.NEXT_PUBLIC_API_URL = ''
     assert.strictEqual(isApiConfigured(), false)
 
-    // process.env.NEXT_PUBLIC_API_URL = '   '
+    process.env.NEXT_PUBLIC_API_URL = '   '
     assert.strictEqual(isApiConfigured(), false)
 
-    // delete process.env.NEXT_PUBLIC_API_URL
+    delete process.env.NEXT_PUBLIC_API_URL
     assert.strictEqual(isApiConfigured(), false)
   })
 
@@ -94,8 +94,8 @@ describe('Real Authentication Service (auth.ts)', () => {
 
     // Verify auth/me attached the newly stored token
     assert.strictEqual(calls.length, 2)
-    assert.strictEqual(calls[0].url, 'http://api.test.local/auth/login')
-    assert.strictEqual(calls[1].url, 'http://api.test.local/auth/me')
+    assert.strictEqual(calls[0].url, 'http://api.test.local/v1/auth/login')
+    assert.strictEqual(calls[1].url, 'http://api.test.local/v1/auth/me')
     assert.strictEqual(calls[1].auth, 'Bearer signed-jwt-token-777')
   })
 

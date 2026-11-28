@@ -1,0 +1,253 @@
+diff --git a/backend/README.md b/backend/README.md
+index 07fc6fa..5f1b275 100644
+--- a/backend/README.md
++++ b/backend/README.md
+@@ -57,6 +57,23 @@ $ npm run test:e2e
+ $ npm run test:cov
+ ```
+ 
++## API Documentation & Versioning
++
++### OpenAPI / Swagger UI
++* **Swagger UI**: `http://localhost:${PORT}/api/docs` (interactive documentation with Bearer JWT authorize support).
++* **OpenAPI JSON Spec**: `http://localhost:${PORT}/api/docs-json`.
++* **Configuration (.env)**:
++  * `SWAGGER_ENABLED`: Toggle Swagger on (`true`) or off (`false`). Enabled by default in non-production environments (`NODE_ENV !== 'production'`).
++  * `SWAGGER_PATH`: Base path for the Swagger documentation (defaults to `/api/docs`).
++  * `SWAGGER_SERVER_URL`: Public API server URL embedded in the specification (defaults to `http://localhost:${PORT}`).
++  * `API_VERSION`: API specification version string (defaults to `1.0`).
++
++### API Versioning
++* **Strategy**: URI path versioning.
++* **Product Routes**: All product routes are prefixed with `/v1/` (e.g., `POST /v1/auth/login`, `GET /v1/super-admin/locations`).
++* **Health Check**: Root `GET /` is an unversioned liveness probe returning plain text `Hello World!`.
++* **Ingress / Reverse Proxy**: Note that product routes are mounted at `/v1/*` (no global `/api` prefix). Ensure reverse proxies route both `/v1/*` and `/api/docs*` to the backend.
++
+ ## Deployment
+ 
+ When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+diff --git a/backend/src/partners/create-engineer.dto.ts b/backend/src/partners/create-engineer.dto.ts
+index cb39c23..3ac8efb 100644
+--- a/backend/src/partners/create-engineer.dto.ts
++++ b/backend/src/partners/create-engineer.dto.ts
+@@ -1,33 +1,45 @@
++import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+ import { IsNotEmpty, IsOptional, IsString, IsInt } from 'class-validator';
+ import { Type } from 'class-transformer';
+ 
+ export class CreateEngineerDto {
++  @ApiProperty()
+   @IsString()
+   @IsNotEmpty({ message: 'name is required' })
+   name: string;
+ 
++  @ApiProperty()
+   @IsString()
+   @IsNotEmpty({ message: 'phone_number is required' })
+   phone_number: string;
+ 
++  @ApiPropertyOptional({ type: String, nullable: true })
+   @IsOptional()
+   @IsString()
+   email?: string | null;
+ 
++  @ApiPropertyOptional({ type: String, nullable: true })
+   @IsOptional()
+   @IsString()
+   address?: string | null;
+ 
++  @ApiPropertyOptional({ type: Number, nullable: true })
+   @IsOptional()
+   @Type(() => Number)
+   @IsInt({ message: 'skill_id must be an integer' })
+   skill_id?: number | null;
+ 
++  @ApiPropertyOptional({ type: Number, nullable: true })
+   @IsOptional()
+   @Type(() => Number)
+   @IsInt({ message: 'category_id must be an integer' })
+   category_id?: number | null;
+ 
++  @ApiPropertyOptional({
++    type: Number,
++    nullable: true,
++    description: 'When set, the engineer is created under this vendor partner id.',
++  })
+   @IsOptional()
+   @Type(() => Number)
+   @IsInt({ message: 'vendor_id must be an integer' })
+diff --git a/backend/src/partners/create-vendor.dto.ts b/backend/src/partners/create-vendor.dto.ts
+index 22d5c60..e5ad661 100644
+--- a/backend/src/partners/create-vendor.dto.ts
++++ b/backend/src/partners/create-vendor.dto.ts
+@@ -1,33 +1,45 @@
++import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+ import { IsNotEmpty, IsOptional, IsString, IsInt } from 'class-validator';
+ import { Type } from 'class-transformer';
+ 
+ export class CreateVendorDto {
++  @ApiProperty()
+   @IsString()
+   @IsNotEmpty({ message: 'name is required' })
+   name: string;
+ 
++  @ApiProperty()
+   @IsString()
+   @IsNotEmpty({ message: 'phone_number is required' })
+   phone_number: string;
+ 
++  @ApiPropertyOptional({ type: String, nullable: true })
+   @IsOptional()
+   @IsString()
+   email?: string | null;
+ 
++  @ApiPropertyOptional({ type: String, nullable: true })
+   @IsOptional()
+   @IsString()
+   address?: string | null;
+ 
++  @ApiPropertyOptional({ type: Number, nullable: true })
+   @IsOptional()
+   @Type(() => Number)
+   @IsInt({ message: 'skill_id must be an integer' })
+   skill_id?: number | null;
+ 
++  @ApiPropertyOptional({ type: Number, nullable: true })
+   @IsOptional()
+   @Type(() => Number)
+   @IsInt({ message: 'category_id must be an integer' })
+   category_id?: number | null;
+ 
++  @ApiPropertyOptional({
++    type: String,
++    nullable: true,
++    description: 'Optional reason stored on the vendor onboarding status request.',
++  })
+   @IsOptional()
+   @IsString()
+   reason?: string | null;
+diff --git a/backend/src/status-requests/create-status-request.dto.ts b/backend/src/status-requests/create-status-request.dto.ts
+index 7b1a56d..4a15adc 100644
+--- a/backend/src/status-requests/create-status-request.dto.ts
++++ b/backend/src/status-requests/create-status-request.dto.ts
+@@ -1,10 +1,13 @@
++import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+ import { IsEnum, IsOptional, IsString, MaxLength } from 'class-validator';
+ import { StatusRequestType } from './request-types.js';
+ 
+ export class CreateStatusRequestDto {
++  @ApiProperty({ enum: StatusRequestType, enumName: 'StatusRequestType' })
+   @IsEnum(StatusRequestType)
+   request_type: StatusRequestType;
+ 
++  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 2000 })
+   @IsOptional()
+   @IsString()
+   @MaxLength(2000)
+diff --git a/docs/development-docs.md b/docs/development-docs.md
+index 3379492..65419d2 100644
+--- a/docs/development-docs.md
++++ b/docs/development-docs.md
+@@ -218,62 +218,66 @@ No login/password-reset self-service in V0 — out of scope.
+ 
+ ## 3. API Endpoints
+ 
++> **Routing & Versioning Note**: All product HTTP endpoints are URI-versioned under `/v1` (e.g. `/v1/auth/login`). Root `GET /` serves as an unversioned health check probe. Swagger UI is mounted at `/api/docs` and OpenAPI JSON at `/api/docs-json`.
++
++Health
++- GET / — unversioned root liveness probe (returns "Hello World!")
++
+ Auth
+-- POST /auth/login — shared login endpoint, returns role + token (admin or super_admin)
+-- POST /auth/logout
++- POST /v1/auth/login — shared login endpoint, returns role + token (admin or super_admin)
++- POST /v1/auth/logout
++- GET /v1/auth/me — returns authenticated user profile (role, location, display name)
+ (No forgot-password/reset endpoints in V0.)
+ 
+ Super Admin — User Management
+-- GET /super-admin/admins — list all admins
+-- POST /super-admin/admins — create a new admin (includes location_id)
+-- PATCH /super-admin/admins/:id/activate
+-- PATCH /super-admin/admins/:id/deactivate
+-- GET /super-admin/partners?type=vendor|engineer — list all partners, filterable by partner_type_id (resolved from master_data code)
+-- PATCH /super-admin/partners/:id/activate
+-- PATCH /super-admin/partners/:id/deactivate
+-- GET /super-admin/status-requests — list pending (and resolved) status change requests
+-- PATCH /super-admin/status-requests/:id/approve
+-- PATCH /super-admin/status-requests/:id/reject
++- GET /v1/super-admin/admins — list all admins
++- POST /v1/super-admin/admins — create a new admin (includes location_id)
++- PATCH /v1/super-admin/admins/:id/activate
++- PATCH /v1/super-admin/admins/:id/deactivate
++- GET /v1/super-admin/partners?type=vendor|engineer — list all partners, filterable by partner_type_id (resolved from master_data code)
++- PATCH /v1/super-admin/partners/:id/activate
++- PATCH /v1/super-admin/partners/:id/deactivate
++- GET /v1/super-admin/status-requests — list pending (and resolved) status change requests
++- PATCH /v1/super-admin/status-requests/:id/approve
++- PATCH /v1/super-admin/status-requests/:id/reject
+ 
+ Super Admin — Configuration
+-- GET /super-admin/config — list all config key/value pairs
+-- POST /super-admin/config — create a config key/value pair (body: { key, value }); key is trimmed and must contain only lowercase letters, digits, and underscores; value must be a non-empty string; duplicate keys return 409; updated_by_super_admin_id comes from the authenticated super admin
+-- PATCH /super-admin/config/:key — update a config value
+-- GET /super-admin/locations — list locations
+-- POST /super-admin/locations — create location
+-- PATCH /super-admin/locations/:id — edit location
+-- GET /super-admin/master-data?type=... — list master data rows, optionally filtered by type (e.g. "partner_type", "reference_type", "inventory_category", "service_engineer_skill")
+-- POST /super-admin/master-data — create a new row (type + text) — blocked for the core seeded rows that app logic depends on
+-- PATCH /super-admin/master-data/:id — edit a row's label
++- GET /v1/super-admin/config — list all config key/value pairs
++- POST /v1/super-admin/config — create a config key/value pair (body: { key, value }); key is trimmed and must contain only lowercase letters, digits, and underscores; value must be a non-empty string; duplicate keys return 409; updated_by_super_admin_id comes from the authenticated super admin
++- PATCH /v1/super-admin/config/:key — update a config value
++- GET /v1/super-admin/locations — list locations
++- POST /v1/super-admin/locations — create location
++- PATCH /v1/super-admin/locations/:id — edit location
++- GET /v1/super-admin/master-data?type=... — list master data rows, optionally filtered by type (e.g. "partner_type", "reference_type", "inventory_category", "service_engineer_skill")
++- POST /v1/super-admin/master-data — create a new row (type + text) — blocked for the core seeded rows that app logic depends on
++- PATCH /v1/super-admin/master-data/:id — edit a row's label
+ 
+ Super Admin — Inventory
+-- GET /super-admin/inventory — view all inventory (optionally filter by location_id)
+-- POST /super-admin/inventory — create item (location_id required in payload)
+-- PATCH /super-admin/inventory/:id — edit item
++- GET /v1/super-admin/inventory — view all inventory (optionally filter by location_id)
++- POST /v1/super-admin/inventory — create item (location_id required in payload)
++- PATCH /v1/super-admin/inventory/:id — edit item
+ - Inventory responses include `location_id` and the related `location_name`.
+ 
+ Admin — Partners (Service Engineers)
+-- GET /admin/partners?type=engineer — list own service engineers (partners created directly by this admin, partner_type_id = engineer code)
+-- POST /admin/partners — create a service engineer row (partner_type_id = engineer code, reference_type_id = "admin" code, reference_id = own admin id)
+-- POST /admin/partners/:id/request-status-change — body: { action: "activate"|"deactivate" }
++- GET /v1/admin/partners?type=engineer — list own service engineers (partners created directly by this admin, partner_type_id = engineer code)
++- POST /v1/admin/partners/service-engineers — create a direct service engineer row
++- POST /v1/admin/partners/:vendorPartnerId/service-engineers — create a service engineer row under an admin-owned vendor
++- POST /v1/admin/partners/:id/request-status-change — submit a status-change request (request_type + optional reason)
+ 
+ Admin — Partners (Vendors)
+-- GET /admin/partners?type=vendor — list own vendors (partner_type_id = vendor code, created_by_admin_id = own admin id)
+-- POST /admin/partners — create a vendor row (partner_type_id = vendor code, reference_type_id and reference_id null)
+-
+-Admin — Vendor's Service Engineers
+-- POST /admin/partners/:vendorPartnerId/service-engineers — create a service engineer row under a vendor (partner_type_id = engineer code, reference_type_id = "vendor" code, reference_id = the vendor's partner id)
++- GET /v1/admin/partners?type=vendor — list own vendors (partner_type_id = vendor code, created_by_admin_id = own admin id)
++- POST /v1/admin/partners — create a vendor row
+ 
+ Admin — Inventory
+-- GET /admin/inventory — view own location's inventory
+-- POST /admin/inventory — create item (location_id auto-set from admin's own location_id)
++- GET /v1/admin/inventory — view own location's inventory
++- POST /v1/admin/inventory — create item (location_id auto-set from admin's own location_id)
+ - Inventory responses include `location_id` and the related `location_name`.
+ 
+ Admin — Status Requests (added in Milestone 17)
+-- GET /admin/status-requests — list the authenticated admin's own deactivation requests, newest first; never returns another admin's requests.
++- GET /v1/admin/status-requests — list the authenticated admin's own deactivation requests, newest first; never returns another admin's requests.
+ 
+ Admin — Master Data (read-only access, for populating dropdowns)
+-- GET /admin/master-data?type=... — list active master data rows by type (e.g. to populate skill/category dropdowns on creation forms)
++- GET /v1/admin/master-data?type=... — list active master data rows by type (e.g. to populate skill/category dropdowns on creation forms)
+ 
+ ---
+ 

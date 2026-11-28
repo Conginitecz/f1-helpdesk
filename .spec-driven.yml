@@ -1,0 +1,59 @@
+# .spec-driven.yml — project rules for spec-driven development
+version: 1
+
+layout: monorepo
+
+repos:
+  - path: backend
+    role: NestJS 12 backend API with TypeORM & Neon PostgreSQL
+    commands:
+      test: npm test
+      build: npm run build
+      lint: npm run lint
+      dev: npm run start:dev
+  - path: f1-frontend
+    role: Next.js frontend web dashboard with Tailwind CSS & shadcn/ui
+    commands:
+      test: npm test
+      build: npm run build
+      dev: npm run dev
+
+tracker:
+  type: none
+  updates: off
+
+usage:
+  report: local
+
+git:
+  remote: origin
+  base_branch: default
+  pr_target: default
+  branch_name: "{type}/{ticket}-{slug}"
+  commit_style: conventional
+
+models:
+  antigravity:
+    light: flash
+    standard: pro
+    deep: pro
+    escalate: default
+
+effort:
+  light: low
+  standard: medium
+  deep: high
+  escalate: xhigh
+
+risk:
+  enabled: off
+
+pipeline:
+  after_approval: stop
+
+context:
+  project: existing
+  graph: off
+  share: all
+
+specs_dir: specs

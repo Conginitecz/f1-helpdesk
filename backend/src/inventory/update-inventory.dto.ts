@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import {
   IsBoolean,
@@ -10,34 +11,40 @@ import {
 } from 'class-validator';
 
 export class UpdateInventoryDto {
+  @ApiPropertyOptional({ maxLength: 255 })
   @IsOptional()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @MaxLength(255)
   name?: string;
 
+  @ApiPropertyOptional()
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   type_id?: number;
 
+  @ApiPropertyOptional()
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   category_id?: number;
 
+  @ApiPropertyOptional()
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
   location_id?: number;
 
+  @ApiPropertyOptional()
   @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(0)
   units?: number;
 
+  @ApiPropertyOptional({ description: 'Decimal string such as 12.50' })
   @IsOptional()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
@@ -46,6 +53,7 @@ export class UpdateInventoryDto {
   })
   price_per_unit?: string;
 
+  @ApiPropertyOptional()
   @IsOptional()
   @Transform(({ value }) => {
     if (value === 'true' || value === true) return true;
@@ -55,6 +63,7 @@ export class UpdateInventoryDto {
   @IsBoolean()
   tax_applicable?: boolean;
 
+  @ApiPropertyOptional({ description: 'Decimal string such as 5.00' })
   @IsOptional()
   @Transform(({ value }) => {
     if (value === undefined || value === null || value === '') return undefined;
@@ -66,6 +75,7 @@ export class UpdateInventoryDto {
   })
   tax_percentage?: string;
 
+  @ApiPropertyOptional()
   @IsOptional()
   @Transform(({ value }) => {
     if (value === 'true' || value === true) return true;
