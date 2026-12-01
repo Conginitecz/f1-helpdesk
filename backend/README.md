@@ -57,6 +57,23 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
+## API Documentation & Versioning
+
+### OpenAPI / Swagger UI
+* **Swagger UI**: `http://localhost:${PORT}/api/docs` (interactive documentation with Bearer JWT authorize support).
+* **OpenAPI JSON Spec**: `http://localhost:${PORT}/api/docs-json`.
+* **Configuration (.env)**:
+  * `SWAGGER_ENABLED`: Toggle Swagger on (`true`) or off (`false`). Enabled by default in non-production environments (`NODE_ENV !== 'production'`).
+  * `SWAGGER_PATH`: Base path for the Swagger documentation (defaults to `/api/docs`).
+  * `SWAGGER_SERVER_URL`: Public API server URL embedded in the specification (defaults to `http://localhost:${PORT}`).
+  * `API_VERSION`: API specification version string (defaults to `1.0`).
+
+### API Versioning
+* **Strategy**: URI path versioning.
+* **Product Routes**: All product routes are prefixed with `/v1/` (e.g., `POST /v1/auth/login`, `GET /v1/super-admin/locations`).
+* **Health Check**: Root `GET /` is an unversioned liveness probe returning plain text `Hello World!`.
+* **Ingress / Reverse Proxy**: Note that product routes are mounted at `/v1/*` (no global `/api` prefix). Ensure reverse proxies route both `/v1/*` and `/api/docs*` to the backend.
+
 ## Deployment
 
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
