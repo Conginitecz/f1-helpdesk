@@ -7,7 +7,7 @@
 **Parent document:**
 `F1_HELP_DESK_PHASE_WISE_BACKEND_IMPLEMENTATION_SPEC.md`
 
-------------------------------------------------------------------------
+---
 
 ## 1. Purpose and scope
 
@@ -18,21 +18,21 @@ through Swagger and Postman.
 
 It covers:
 
--   Customer self-registration and authentication through email OTP or OAuth (proposed API design).
--   A centralized, purpose-bound OTP challenge model reusable for Customer authentication and later service workflows.
--   A separate Notification model and delivery-attempt history, including email delivery for Customer email OTP.
--   Centralized file/media management, including upload, metadata, ownership, access and lifecycle controls.
--   Customer profile and address APIs.
--   Customer product registration.
--   Customer Service Request creation and retrieval.
--   Engineer operational profile/availability APIs.
--   Vendor read-only Engineer directory access.
--   Admin manual assignment.
--   Engineer assignment retrieval and accept/reject actions.
--   Service Request and Assignment history.
--   The proposed background-processing architecture using Redis and
-    BullMQ, including worker boundaries, reliability patterns,
-    operational safeguards and deployment stages.
+- Customer self-registration and authentication through email OTP or OAuth (proposed API design).
+- A centralized, purpose-bound OTP challenge model reusable for Customer authentication and later service workflows.
+- A separate Notification model and delivery-attempt history, including email delivery for Customer email OTP.
+- Centralized file/media management, including upload, metadata, ownership, access and lifecycle controls.
+- Customer profile and address APIs.
+- Customer product registration.
+- Customer Service Request creation and retrieval.
+- Engineer operational profile/availability APIs.
+- Vendor read-only Engineer directory access.
+- Admin manual assignment.
+- Engineer assignment retrieval and accept/reject actions.
+- Service Request and Assignment history.
+- The proposed background-processing architecture using Redis and
+  BullMQ, including worker boundaries, reliability patterns,
+  operational safeguards and deployment stages.
 
 It does **not** define the entire marketplace API. Automated dispatch
 execution, appointment negotiation, service-execution OTP endpoints,
@@ -53,17 +53,17 @@ compare them with the actual route inventory and avoid duplicates.
 
 ### 2.1 Existing backend conventions to preserve
 
--   Base path: `/v1`
--   REST API implemented with NestJS.
--   Controllers are thin; services own business logic and repository
-    access.
--   DTO validation uses the existing global strict `ValidationPipe`.
--   Swagger/OpenAPI documentation is required.
--   Authentication and role guards must be server-side.
--   TypeORM migrations manage schema; `synchronize` remains disabled.
--   Existing V0 uses integer identity primary keys.
--   Do not expose password hashes, internal secrets or unrestricted
-    entity objects.
+- Base path: `/v1`
+- REST API implemented with NestJS.
+- Controllers are thin; services own business logic and repository
+  access.
+- DTO validation uses the existing global strict `ValidationPipe`.
+- Swagger/OpenAPI documentation is required.
+- Authentication and role guards must be server-side.
+- TypeORM migrations manage schema; `synchronize` remains disabled.
+- Existing V0 uses integer identity primary keys.
+- Do not expose password hashes, internal secrets or unrestricted
+  entity objects.
 
 ### 2.2 Proposed roles
 
@@ -71,25 +71,28 @@ Use the existing role values where they already exist. The names below
 describe authorization intent and are not a mandate to rename current
 enums.
 
-  -----------------------------------------------------------------------
-  Actor                               Access
-  ----------------------------------- -----------------------------------
-  `CUSTOMER`                          Own profile, addresses, products
-                                      and requests
+---
 
-  `ENGINEER`                          Own Engineer profile, availability
-                                      and assignments
+Actor Access
 
-  `ADMIN`                             Operational requests and manual
-                                      assignment within authorized
-                                      operational scope
+---
 
-  `SUPER_ADMIN`                       Global operational oversight where
-                                      authorized
+`CUSTOMER` Own profile, addresses, products
+and requests
 
-  `VENDOR`                            Read-only access to its own
-                                      associated Engineer directory only
-  -----------------------------------------------------------------------
+`ENGINEER` Own Engineer profile, availability
+and assignments
+
+`ADMIN` Operational requests and manual
+assignment within authorized
+operational scope
+
+`SUPER_ADMIN` Global operational oversight where
+authorized
+
+`VENDOR` Read-only access to its own
+associated Engineer directory only
+-----------------------------------------------------------------------
 
 Vendor permissions are deliberately narrow: Vendor cannot create, edit,
 approve, suspend or delete Engineer records.
@@ -100,7 +103,7 @@ The existing API's exact response envelope must be inspected before
 implementation. The following is a proposed illustrative convention
 only:
 
-``` json
+```json
 {
   "data": {},
   "meta": {}
@@ -116,17 +119,19 @@ consistently.
 Use NestJS HTTP exceptions and the existing project error shape.
 Expected status codes:
 
-  Status   Meaning
-  -------- -----------------------------------------------------------
-  `400`    DTO validation failure or invalid state transition
-  `401`    Missing/invalid authentication
-  `403`    Authenticated actor lacks permission
-  `404`    Resource not found within actor's permitted scope
-  `409`    Conflict, duplicate state transition or assignment race
-  `413`    Upload exceeds configured size limit
-  `415`    Unsupported media type
-  `429`    Rate limit, if rate limiting is implemented
-  `500`    Unexpected server failure; no sensitive internals exposed
+Status Meaning
+
+---
+
+`400` DTO validation failure or invalid state transition
+`401` Missing/invalid authentication
+`403` Authenticated actor lacks permission
+`404` Resource not found within actor's permitted scope
+`409` Conflict, duplicate state transition or assignment race
+`413` Upload exceeds configured size limit
+`415` Unsupported media type
+`429` Rate limit, if rate limiting is implemented
+`500` Unexpected server failure; no sensitive internals exposed
 
 For ownership-protected resources, decide whether the API returns `404`
 rather than `403` to avoid revealing that another user's resource
@@ -134,15 +139,15 @@ exists. Apply one consistent policy.
 
 ### 2.5 Identifiers and timestamps
 
--   Use existing integer identity IDs in API paths unless current
-    repository conventions dictate otherwise.
--   Use ISO-8601 timestamps with timezone offsets or UTC `Z`.
--   Persist timestamps consistently in UTC.
--   Do not accept ownership IDs such as `customerId`, `vendorId`,
-    `adminId` or `engineerId` from a client when they can be derived
-    from the authenticated principal.
--   Use explicit pagination parameters and stable ordering for list
-    endpoints.
+- Use existing integer identity IDs in API paths unless current
+  repository conventions dictate otherwise.
+- Use ISO-8601 timestamps with timezone offsets or UTC `Z`.
+- Persist timestamps consistently in UTC.
+- Do not accept ownership IDs such as `customerId`, `vendorId`,
+  `adminId` or `engineerId` from a client when they can be derived
+  from the authenticated principal.
+- Use explicit pagination parameters and stable ordering for list
+  endpoints.
 
 ## 3. Domain model and relationship principles
 
@@ -162,6 +167,7 @@ or other profile attributes may be collected after account creation through
 profile management; they are not required inputs to Customer registration.
 
 **Customer authentication direction (CONFIRMED BY PRODUCT OWNER):**
+
 - Customer registration/authentication supports either email OTP or OAuth. These are alternative authentication methods; a Customer is not required to complete both.
 - Email OTP is sent to and verified against the Customer's email address. Do not use mobile-number SMS OTP as the Customer registration method.
 - OAuth registration/authentication is a separate provider-based path. The OAuth provider(s), callback mechanics and provider-specific account-linking rules must be finalized during technical design; do not assume a provider beyond one explicitly approved.
@@ -210,10 +216,11 @@ Product, Service Request or Service Evidence); - purpose/category
 (`PRODUCT_PHOTO`, `ISSUE_PHOTO`, `SERVICE_BEFORE_PHOTO`,
 `SERVICE_AFTER_PHOTO`, or another approved purpose); - storage provider
 and opaque storage key/object reference; - sanitized original filename;
+
 - detected MIME/content type; - byte size; - checksum if adopted; -
-upload/verification timestamps; - lifecycle status (for example
-`PENDING_UPLOAD`, `UPLOADED`, `AVAILABLE`, `REJECTED`, `DELETED`); -
-retention/deletion metadata.
+  upload/verification timestamps; - lifecycle status (for example
+  `PENDING_UPLOAD`, `UPLOADED`, `AVAILABLE`, `REJECTED`, `DELETED`); -
+  retention/deletion metadata.
 
 The file bytes belong in a controlled object/file storage layer; PostgreSQL
 stores authoritative metadata and associations, not large binary payloads
@@ -348,23 +355,24 @@ and account-linking behavior remain technical decisions to finalize.
 
 **Proposed API shape (route names must be checked against the repository):**
 
-| Method | Proposed route | Purpose | Access |
-|---|---|---|---|
-| `POST` | `/v1/customer/auth/email-otp/register` | Create a registration OTP challenge and initiate email delivery | Public |
-| `POST` | `/v1/customer/auth/email-otp/register/verify` | Verify registration OTP, create the minimum Customer identity and issue a session | Public |
-| `POST` | `/v1/customer/auth/email-otp/login` | Initiate an email OTP challenge for an existing Customer | Public |
-| `POST` | `/v1/customer/auth/email-otp/login/verify` | Verify login OTP and issue a Customer session | Public |
-| `POST` | `/v1/customer/auth/email-otp/resend` | Resend an eligible challenge under cooldown/rate limits | Public |
-| `GET` | `/v1/customer/auth/oauth/:provider/start` | Begin provider OAuth flow | Public |
-| `GET/POST` | `/v1/customer/auth/oauth/:provider/callback` | Handle provider callback according to provider protocol | Public/provider callback |
-| `POST` | `/v1/customer/auth/refresh` | Renew a Customer session if refresh-token sessions are approved | Customer session |
-| `POST` | `/v1/customer/auth/logout` | Revoke the current Customer session if server-side revocation is implemented | Customer session |
+| Method     | Proposed route                                | Purpose                                                                           | Access                   |
+| ---------- | --------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------ |
+| `POST`     | `/v1/customer/auth/email-otp/register`        | Create a registration OTP challenge and initiate email delivery                   | Public                   |
+| `POST`     | `/v1/customer/auth/email-otp/register/verify` | Verify registration OTP, create the minimum Customer identity and issue a session | Public                   |
+| `POST`     | `/v1/customer/auth/email-otp/login`           | Initiate an email OTP challenge for an existing Customer                          | Public                   |
+| `POST`     | `/v1/customer/auth/email-otp/login/verify`    | Verify login OTP and issue a Customer session                                     | Public                   |
+| `POST`     | `/v1/customer/auth/email-otp/resend`          | Resend an eligible challenge under cooldown/rate limits                           | Public                   |
+| `GET`      | `/v1/customer/auth/oauth/:provider/start`     | Begin provider OAuth flow                                                         | Public                   |
+| `GET/POST` | `/v1/customer/auth/oauth/:provider/callback`  | Handle provider callback according to provider protocol                           | Public/provider callback |
+| `POST`     | `/v1/customer/auth/refresh`                   | Renew a Customer session if refresh-token sessions are approved                   | Customer session         |
+| `POST`     | `/v1/customer/auth/logout`                    | Revoke the current Customer session if server-side revocation is implemented      | Customer session         |
 
 The HTTP method and exact callback route must match the selected OAuth
 provider and repository conventions; the table is a proposed contract,
 not a claim that these routes already exist.
 
 **Email OTP registration flow**
+
 1. Customer submits only the email address to start registration.
 2. Backend normalizes the email, creates a purpose-bound
    `CUSTOMER_EMAIL_REGISTRATION` challenge in `otp_challenges`, and
@@ -379,6 +387,7 @@ not a claim that these routes already exist.
 6. Customer can complete profile details later through the profile API.
 
 **Email OTP login flow**
+
 1. Customer submits the registered email address.
 2. Backend creates a purpose-bound `CUSTOMER_EMAIL_LOGIN` challenge for
    an eligible existing Customer and records its Notification intent.
@@ -388,6 +397,7 @@ not a claim that these routes already exist.
    Customer identity.
 
 **OAuth registration/login flow**
+
 1. Customer starts the OAuth flow for an enabled provider.
 2. Backend validates provider state/nonce and the provider's signed
    response/token using the provider's supported validation mechanism.
@@ -399,6 +409,7 @@ not a claim that these routes already exist.
    matches.
 
 **Security and behavior requirements**
+
 - Registration and login OTP challenges must be purpose-bound; a
   registration OTP cannot be used to log in, and vice versa.
 - The central OTP model must also support future service-related purposes;
@@ -431,86 +442,92 @@ not a claim that these routes already exist.
 
 ### 4.2 Customer profile, address, product and request APIs
 
-  -----------------------------------------------------------------------------------------------------------
-  Method            Proposed route                                      Purpose             Actor
-  ----------------- --------------------------------------------------- ------------------- -----------------
-  `GET`             `/v1/customer/me`                                   Get own Customer    Customer
-                                                                        profile             
+---
 
-  `PATCH`           `/v1/customer/me`                                   Update permitted    Customer
-                                                                        profile fields      
+Method Proposed route Purpose Actor
 
-  `GET`             `/v1/customer/addresses`                            List own addresses  Customer
+---
 
-  `POST`            `/v1/customer/addresses`                            Create address      Customer
+`GET` `/v1/customer/me` Get own Customer Customer
+profile
 
-  `GET`             `/v1/customer/addresses/:addressId`                 Get own address     Customer
+`PATCH` `/v1/customer/me` Update permitted Customer
+profile fields
 
-  `PATCH`           `/v1/customer/addresses/:addressId`                 Update own address  Customer
+`GET` `/v1/customer/addresses` List own addresses Customer
 
-  `DELETE`          `/v1/customer/addresses/:addressId`                 Deactivate/delete   Customer
-                                                                        address per         
-                                                                        retention policy    
+`POST` `/v1/customer/addresses` Create address Customer
 
-  `GET`             `/v1/customer/products`                             List own registered Customer
-                                                                        products            
+`GET` `/v1/customer/addresses/:addressId` Get own address Customer
 
-  `POST`            `/v1/customer/products`                             Register product    Customer
-                                                                        after required      
-                                                                        photo upload        
+`PATCH` `/v1/customer/addresses/:addressId` Update own address Customer
 
-  `GET`             `/v1/customer/products/:productId`                  Get own product     Customer
+`DELETE` `/v1/customer/addresses/:addressId` Deactivate/delete Customer
+address per  
+retention policy
 
-  `PATCH`           `/v1/customer/products/:productId`                  Update permitted    Customer
-                                                                        product details     
+`GET` `/v1/customer/products` List own registered Customer
+products
 
-  `GET`             `/v1/customer/service-requests`                     List own requests   Customer
+`POST` `/v1/customer/products` Register product Customer
+after required  
+photo upload
 
-  `POST`            `/v1/customer/service-requests`                     Create request for  Customer
-                                                                        own registered      
-                                                                        product             
+`GET` `/v1/customer/products/:productId` Get own product Customer
 
-  `GET`             `/v1/customer/service-requests/:requestId`          Get own request and Customer
-                                                                        permitted history   
+`PATCH` `/v1/customer/products/:productId` Update permitted Customer
+product details
 
-  `POST`            `/v1/customer/service-requests/:requestId/cancel`   Request             Customer
-                                                                        cancellation        
-                                                                        subject to          
-                                                                        lifecycle rules     
-  -----------------------------------------------------------------------------------------------------------
+`GET` `/v1/customer/service-requests` List own requests Customer
+
+`POST` `/v1/customer/service-requests` Create request for Customer
+own registered  
+product
+
+`GET` `/v1/customer/service-requests/:requestId` Get own request and Customer
+permitted history
+
+`POST` `/v1/customer/service-requests/:requestId/cancel` Request Customer
+cancellation  
+subject to  
+lifecycle rules
+-----------------------------------------------------------------------------------------------------------
 
 `DELETE` is soft-delete/deactivation by default in this proposal.
 Confirm retention and audit requirements before implementation.
 
 ### 4.3 Engineer APIs
 
-  -------------------------------------------------------------------------------------------------------
-  Method            Proposed route                                    Purpose           Actor
-  ----------------- ------------------------------------------------- ----------------- -----------------
-  `GET`             `/v1/engineer/me`                                 Get own Engineer  Engineer
-                                                                      profile           
+---
 
-  `GET`             `/v1/engineer/availability`                       Get own           Engineer
-                                                                      availability      
+Method Proposed route Purpose Actor
 
-  `PATCH`           `/v1/engineer/availability`                       Set `AVAILABLE` / Engineer
-                                                                      `UNAVAILABLE`     
+---
 
-  `GET`             `/v1/engineer/assignments`                        List own          Engineer
-                                                                      assignments       
+`GET` `/v1/engineer/me` Get own Engineer Engineer
+profile
 
-  `GET`             `/v1/engineer/assignments/:assignmentId`          Get own           Engineer
-                                                                      assignment        
-                                                                      details           
+`GET` `/v1/engineer/availability` Get own Engineer
+availability
 
-  `POST`            `/v1/engineer/assignments/:assignmentId/accept`   Accept an         Engineer
-                                                                      assignment        
+`PATCH` `/v1/engineer/availability` Set `AVAILABLE` / Engineer
+`UNAVAILABLE`
 
-  `POST`            `/v1/engineer/assignments/:assignmentId/reject`   Reject an         Engineer
-                                                                      assignment with   
-                                                                      reason if         
-                                                                      required          
-  -------------------------------------------------------------------------------------------------------
+`GET` `/v1/engineer/assignments` List own Engineer
+assignments
+
+`GET` `/v1/engineer/assignments/:assignmentId` Get own Engineer
+assignment  
+details
+
+`POST` `/v1/engineer/assignments/:assignmentId/accept` Accept an Engineer
+assignment
+
+`POST` `/v1/engineer/assignments/:assignmentId/reject` Reject an Engineer
+assignment with  
+reason if  
+required
+-------------------------------------------------------------------------------------------------------
 
 Engineer authentication and identity mapping are prerequisites. Do not
 implement these routes by accepting an arbitrary `engineerId` in the
@@ -518,31 +535,34 @@ request body or query string.
 
 ### 4.4 Admin APIs
 
-  ------------------------------------------------------------------------------------------------------------------
-  Method            Proposed route                                               Purpose           Actor
-  ----------------- ------------------------------------------------------------ ----------------- -----------------
-  `GET`             `/v1/admin/service-requests`                                 List operational  Admin
-                                                                                 requests using    
-                                                                                 permitted filters 
+---
 
-  `GET`             `/v1/admin/service-requests/:requestId`                      Get request       Admin
-                                                                                 details within    
-                                                                                 authorized scope  
+Method Proposed route Purpose Actor
 
-  `GET`             `/v1/admin/service-requests/:requestId/eligible-engineers`   Retrieve eligible Admin
-                                                                                 Engineers for     
-                                                                                 manual assignment 
+---
 
-  `POST`            `/v1/admin/service-requests/:requestId/assignments`          Create manual     Admin
-                                                                                 assignment        
+`GET` `/v1/admin/service-requests` List operational Admin
+requests using  
+permitted filters
 
-  `GET`             `/v1/admin/service-requests/:requestId/assignments`          View assignment   Admin
-                                                                                 history           
+`GET` `/v1/admin/service-requests/:requestId` Get request Admin
+details within  
+authorized scope
 
-  `POST`            `/v1/admin/assignments/:assignmentId/reassign`               Initiate          Admin
-                                                                                 reassignment with 
-                                                                                 reason            
-  ------------------------------------------------------------------------------------------------------------------
+`GET` `/v1/admin/service-requests/:requestId/eligible-engineers` Retrieve eligible Admin
+Engineers for  
+manual assignment
+
+`POST` `/v1/admin/service-requests/:requestId/assignments` Create manual Admin
+assignment
+
+`GET` `/v1/admin/service-requests/:requestId/assignments` View assignment Admin
+history
+
+`POST` `/v1/admin/assignments/:assignmentId/reassign` Initiate Admin
+reassignment with
+reason
+------------------------------------------------------------------------------------------------------------------
 
 Admin scope must be derived from authenticated Admin permissions and
 existing location/ownership rules. Do not accept a client-supplied
@@ -550,19 +570,22 @@ location ID as authority.
 
 ### 4.5 Vendor APIs
 
-  ------------------------------------------------------------------------------------------
-  Method            Proposed route                       Purpose           Actor
-  ----------------- ------------------------------------ ----------------- -----------------
-  `GET`             `/v1/vendor/engineers`               List own          Vendor
-                                                         associated        
-                                                         Engineers         
-                                                         (read-only)       
+---
 
-  `GET`             `/v1/vendor/engineers/:engineerId`   Get own           Vendor
-                                                         associated        
-                                                         Engineer details  
-                                                         (read-only)       
-  ------------------------------------------------------------------------------------------
+Method Proposed route Purpose Actor
+
+---
+
+`GET` `/v1/vendor/engineers` List own Vendor
+associated  
+Engineers  
+(read-only)
+
+`GET` `/v1/vendor/engineers/:engineerId` Get own Vendor
+associated  
+Engineer details  
+(read-only)
+------------------------------------------------------------------------------------------
 
 No Vendor write endpoints are included. Vendor must not create, edit,
 approve, suspend or delete Engineer records. Every query must constrain
@@ -652,7 +675,7 @@ uses only verified claims allowed by the provider integration.
 
 ### 5.5 Create Customer Address
 
-``` json
+```json
 {
   "label": "Home",
   "recipientName": "Customer Name",
@@ -681,7 +704,7 @@ contexts.
 
 Illustrative request after media upload has completed:
 
-``` json
+```json
 {
   "categoryId": 12,
   "brand": "Dell",
@@ -703,7 +726,7 @@ behavior is OPEN.
 
 Illustrative request:
 
-``` json
+```json
 {
   "productId": 901,
   "addressId": 301,
@@ -717,7 +740,7 @@ Illustrative request:
 
 Scheduled example:
 
-``` json
+```json
 {
   "productId": 901,
   "addressId": 301,
@@ -745,7 +768,7 @@ client.
 
 ### 5.8 Update Engineer Availability
 
-``` json
+```json
 {
   "availability": "UNAVAILABLE"
 }
@@ -760,7 +783,7 @@ be evaluated independently from this manual availability state.
 
 ### 5.9 Reject Assignment
 
-``` json
+```json
 {
   "reasonCode": "UNABLE_TO_ATTEND",
   "reasonText": "Unable to attend within the requested time window."
@@ -773,7 +796,7 @@ assignment.
 
 ### 5.10 Manual assignment
 
-``` json
+```json
 {
   "engineerId": 712,
   "notes": "Assigned by branch operations."
@@ -957,16 +980,16 @@ before migration.
 
 ### 7.4 State transition controls
 
--   State transitions must be implemented through domain services, not
-    arbitrary PATCH of a status field.
--   Every transition records actor, timestamp, prior state, new state
-    and reason/context where applicable.
--   Invalid transitions return `400` or `409` consistently.
--   A completed request is not reopened for a later issue; create a new
-    linked request when that later workflow is implemented.
--   Payment-before-completion remains a confirmed future lifecycle rule;
-    Phase 1/2 must not expose a path that falsely marks an unpaid
-    request completed.
+- State transitions must be implemented through domain services, not
+  arbitrary PATCH of a status field.
+- Every transition records actor, timestamp, prior state, new state
+  and reason/context where applicable.
+- Invalid transitions return `400` or `409` consistently.
+- A completed request is not reopened for a later issue; create a new
+  linked request when that later workflow is implemented.
+- Payment-before-completion remains a confirmed future lifecycle rule;
+  Phase 1/2 must not expose a path that falsely marks an unpaid
+  request completed.
 
 ## 8. Concurrency and transaction requirements
 
@@ -990,39 +1013,42 @@ application instances.
 
 ## 9. Security and authorization matrix
 
-  -------------------------------------------------------------------------------------------------
-  Resource/action   Customer             Engineer           Admin         Vendor      Super Admin
-  ----------------- -------------------- ------------------ ------------- ----------- -------------
-  Own Customer      Read/update allowed  No                 No by default No          As separately
-  profile           fields                                                            authorized
+---
 
-  Own Customer      CRUD/deactivate per  No direct access   Operational   No          As separately
-  addresses         policy                                  access only               authorized
-                                                            if justified              
+Resource/action Customer Engineer Admin Vendor Super Admin
 
-  Own registered    CRUD permitted       Assigned-request   Operational   No          As separately
-  products          fields               preview only       view if                   authorized
-                                                            required                  
+---
 
-  Own Service       Create/read/cancel   Assigned requests  Operational   No by       Global scope
-  Requests          per lifecycle        only               scope         default     if approved
+Own Customer Read/update allowed No No by default No As separately
+profile fields authorized
 
-  Engineer profile  No                   Own profile        Manage under  Read own    Global
-                                                            V0/Admin      Vendor      operational
-                                                            rules         Engineers   governance
-                                                                          only        
+Own Customer CRUD/deactivate per No direct access Operational No As separately
+addresses policy access only authorized
+if justified
 
-  Engineer          No                   Own toggle         Operational   No          Governance if
-  availability                                              override only             approved
-                                                            if approved               
+Own registered CRUD permitted Assigned-request Operational No As separately
+products fields preview only view if authorized
+required
 
-  Manual assignment No                   No                 Authorized    No          Global if
-                                                            operational               approved
-                                                            scope                     
+Own Service Create/read/cancel Assigned requests Operational No by Global scope
+Requests per lifecycle only scope default if approved
 
-  Accept/reject     No                   Own assignment     No acting as  No          No acting as
-  assignment                             only               Engineer                  Engineer
-  -------------------------------------------------------------------------------------------------
+Engineer profile No Own profile Manage under Read own Global
+V0/Admin Vendor operational
+rules Engineers governance
+only
+
+Engineer No Own toggle Operational No Governance if
+availability override only approved
+if approved
+
+Manual assignment No No Authorized No Global if
+operational approved
+scope
+
+Accept/reject No Own assignment No acting as No No acting as
+assignment only Engineer Engineer
+-------------------------------------------------------------------------------------------------
 
 The table is a proposed authorization matrix. Existing Super Admin/Admin
 behavior and the confirmed Vendor read-only rule take precedence. Any
@@ -1062,11 +1088,11 @@ provider in this contract.
 
 ### 10.2 Proposed API shape
 
-| Method | Proposed route | Purpose | Access |
-|---|---|---|---|
-| `POST` | `/v1/customer/files/upload-intents` | Create a pending file record and return a short-lived upload authorization | Customer |
-| `POST` | `/v1/customer/files/:fileId/complete` | Confirm upload and trigger server-side metadata/content validation | Customer |
-| `GET` | `/v1/customer/files/:fileId/access` | Obtain an authorized, time-limited download/view authorization where permitted | Customer |
+| Method | Proposed route                        | Purpose                                                                        | Access   |
+| ------ | ------------------------------------- | ------------------------------------------------------------------------------ | -------- |
+| `POST` | `/v1/customer/files/upload-intents`   | Create a pending file record and return a short-lived upload authorization     | Customer |
+| `POST` | `/v1/customer/files/:fileId/complete` | Confirm upload and trigger server-side metadata/content validation             | Customer |
+| `GET`  | `/v1/customer/files/:fileId/access`   | Obtain an authorized, time-limited download/view authorization where permitted | Customer |
 
 These routes are proposed. A shared `/v1/files` route family may be more
 appropriate after examining existing modules and role-specific access
@@ -1126,7 +1152,7 @@ allow client filters to bypass tenant or ownership predicates.
 
 Example response metadata (illustrative only):
 
-``` json
+```json
 {
   "data": [],
   "meta": {
@@ -1204,45 +1230,45 @@ Create a Postman collection grouped by domain.
 
 ### 13.5 Concurrency test
 
--   Submit two concurrent acceptance requests for the same pending
-    assignment from two valid competing contexts (or simulate two
-    Engineer acceptances against the same request).
--   Assert exactly one accepted/active assignment.
--   Assert the losing request returns a conflict.
--   Verify database rows and event history, not only HTTP responses.
+- Submit two concurrent acceptance requests for the same pending
+  assignment from two valid competing contexts (or simulate two
+  Engineer acceptances against the same request).
+- Assert exactly one accepted/active assignment.
+- Assert the losing request returns a conflict.
+- Verify database rows and event history, not only HTTP responses.
 
 ## 14. Testing requirements
 
 ### Unit tests
 
--   DTO validation.
--   Customer ownership predicates.
--   Product ownership validation.
--   Media ownership validation.
--   Request creation rules.
--   Engineer eligibility.
--   Vendor tenant scoping.
--   Assignment state transitions.
--   Rejection and reassignment rules.
+- DTO validation.
+- Customer ownership predicates.
+- Product ownership validation.
+- Media ownership validation.
+- Request creation rules.
+- Engineer eligibility.
+- Vendor tenant scoping.
+- Assignment state transitions.
+- Rejection and reassignment rules.
 
 ### Integration tests (PostgreSQL)
 
--   Migration up.
--   Foreign key behavior.
--   Unique/active assignment constraints.
--   Transaction rollback on partial failure.
--   Concurrent assignment and acceptance.
--   Ownership isolation.
--   Soft delete/retention behavior.
+- Migration up.
+- Foreign key behavior.
+- Unique/active assignment constraints.
+- Transaction rollback on partial failure.
+- Concurrent assignment and acceptance.
+- Ownership isolation.
+- Soft delete/retention behavior.
 
 ### API/e2e tests
 
--   Authentication and role guards.
--   Swagger route coverage.
--   Success and error response contracts.
--   Pagination and filters.
--   Unauthorized field injection (for example, passing `customerId`,
-    `vendorId`, `adminId`, `status` or `engineerId` where prohibited).
+- Authentication and role guards.
+- Swagger route coverage.
+- Success and error response contracts.
+- Pagination and filters.
+- Unauthorized field injection (for example, passing `customerId`,
+  `vendorId`, `adminId`, `status` or `engineerId` where prohibited).
 
 The existing audit noted that the earlier service tests mocked
 repositories and DataSource and did not provide PostgreSQL-backed
@@ -1266,13 +1292,13 @@ entity and migration conventions.
 
 ### Project-owner / technical-lead-owned work
 
--   Existing schema and entity review.
--   Identity architecture and Engineer identity mapping.
--   Service Request state-machine design.
--   Manual assignment transaction and concurrency model.
--   Engineer acceptance/rejection authorization.
--   Dispatch/BullMQ architecture and later automation.
--   Cross-module integration and final acceptance.
+- Existing schema and entity review.
+- Identity architecture and Engineer identity mapping.
+- Service Request state-machine design.
+- Manual assignment transaction and concurrency model.
+- Engineer acceptance/rejection authorization.
+- Dispatch/BullMQ architecture and later automation.
+- Cross-module integration and final acceptance.
 
 This split is a proposal. It does not authorize the contributor to
 redefine shared domain contracts.
@@ -1292,7 +1318,7 @@ consumes jobs independently from the HTTP API process.
 
 This is an additive architecture, not a backend replacement:
 
-``` text
+```text
 Clients
   |
   v
@@ -1321,19 +1347,19 @@ deploy every worker as a separate server from day one.
 
 ### 16.2 System-of-record rules
 
--   PostgreSQL is authoritative for business state.
--   Redis/BullMQ is an execution and coordination mechanism, not the
-    permanent source of truth for Service Requests or Assignments.
--   Do not store the only copy of a business event, assignment decision,
-    payment state or audit record in Redis.
--   A job payload should normally contain stable record identifiers and
-    minimal execution metadata, for example `serviceRequestId`,
-    `notificationId` or `outboxEventId`.
--   Workers must reload authoritative state from PostgreSQL before
-    performing consequential actions.
--   A job being marked completed does not, by itself, prove that a
-    customer notification was delivered or a business workflow
-    succeeded. Persist the relevant business outcome separately.
+- PostgreSQL is authoritative for business state.
+- Redis/BullMQ is an execution and coordination mechanism, not the
+  permanent source of truth for Service Requests or Assignments.
+- Do not store the only copy of a business event, assignment decision,
+  payment state or audit record in Redis.
+- A job payload should normally contain stable record identifiers and
+  minimal execution metadata, for example `serviceRequestId`,
+  `notificationId` or `outboxEventId`.
+- Workers must reload authoritative state from PostgreSQL before
+  performing consequential actions.
+- A job being marked completed does not, by itself, prove that a
+  customer notification was delivered or a business workflow
+  succeeded. Persist the relevant business outcome separately.
 
 ### 16.3 Queue boundaries
 
@@ -1341,27 +1367,30 @@ Use queues grouped by responsibility. The following names are proposed
 logical names; confirm naming against the codebase before
 implementation.
 
-  ----------------------------------------------------------------------------
-  Queue                   Responsibility               Earliest intended use
-  ----------------------- ---------------------------- -----------------------
-  `notification-queue`    Deliver email, push and SMS  Notification phase
-                          notifications; retry         (planned Phase 4 or an
-                          transient provider failures  explicitly approved
-                                                       earlier slice)
+---
 
-  `dispatch-queue`        Find eligible Engineers,     Phase 3
-                          create limited dispatch      
-                          batches and process dispatch 
-                          attempts                     
+Queue Responsibility Earliest intended use
 
-  `scheduled-queue`       Delayed reminders, timeout   When the relevant
-                          checks, expiry alerts and    lifecycle rules are
-                          scheduled follow-up work     approved
+---
 
-  `operations-queue`      Non-user-facing              Only if a real workload
-  (optional)              maintenance/reconciliation   justifies it
-                          tasks                        
-  ----------------------------------------------------------------------------
+`notification-queue` Deliver email, push and SMS Notification phase
+notifications; retry (planned Phase 4 or an
+transient provider failures explicitly approved
+earlier slice)
+
+`dispatch-queue` Find eligible Engineers, Phase 3
+create limited dispatch  
+batches and process dispatch
+attempts
+
+`scheduled-queue` Delayed reminders, timeout When the relevant
+checks, expiry alerts and lifecycle rules are
+scheduled follow-up work approved
+
+`operations-queue` Non-user-facing Only if a real workload
+(optional) maintenance/reconciliation justifies it
+tasks
+----------------------------------------------------------------------------
 
 Do not create queues merely for naming symmetry. A queue should exist
 when there is a defined asynchronous workload, retry policy, owner
@@ -1404,7 +1433,7 @@ A naive sequence creates a failure window:
 
 For business-critical events, use a **transactional outbox**:
 
-``` text
+```text
 One PostgreSQL transaction
   |
   +--> Insert / update business record
@@ -1470,29 +1499,32 @@ with idempotent business effects.
 
 Classify failures:
 
-  -----------------------------------------------------------------------
-  Failure class                       Handling
-  ----------------------------------- -----------------------------------
-  Temporary network/provider outage   Retry with bounded exponential
-                                      backoff and jitter
+---
 
-  Rate limit / provider throttling    Respect provider retry guidance;
-                                      use delayed retry
+Failure class Handling
 
-  Invalid payload / unsupported       Do not retry indefinitely; mark
-  operation                           failed and alert
+---
 
-  Business state no longer valid      Complete as safely skipped or mark
-                                      a domain-specific terminal outcome;
-                                      do not blindly retry
+Temporary network/provider outage Retry with bounded exponential
+backoff and jitter
 
-  Database temporarily unavailable    Retry within a bounded policy, then
-                                      alert
+Rate limit / provider throttling Respect provider retry guidance;
+use delayed retry
 
-  Authentication/credential           Avoid rapid retry loops; alert and
-  configuration failure               pause/disable the affected
-                                      integration if appropriate
-  -----------------------------------------------------------------------
+Invalid payload / unsupported Do not retry indefinitely; mark
+operation failed and alert
+
+Business state no longer valid Complete as safely skipped or mark
+a domain-specific terminal outcome;
+do not blindly retry
+
+Database temporarily unavailable Retry within a bounded policy, then
+alert
+
+Authentication/credential Avoid rapid retry loops; alert and
+configuration failure pause/disable the affected
+integration if appropriate
+-----------------------------------------------------------------------
 
 Requirements: - Configure maximum attempts per job type. - Configure
 backoff per job type; do not apply one global policy blindly. - Preserve
@@ -1537,22 +1569,23 @@ When notification delivery is implemented: - Persist a Notification
 record before or alongside dispatching its delivery job. - Track
 recipient, channel, template/key, related entity, optional OTP challenge
 reference, status, attempt count and provider reference where appropriate.
+
 - Keep message content/templates outside core request/assignment services.
 - Store provider credentials in secret configuration, never in job
-payloads or logs. - Avoid placing full addresses, OTP values, access
-tokens or unnecessary customer data in Redis payloads. - Fetch the
-minimum required recipient data at send time and apply current privacy
-rules. - Separate delivery status (`QUEUED`, `SENT`, `FAILED`,
-`DELIVERED` where provider callbacks support it) from OTP challenge
-status and business state. - Provider acceptance is not equivalent to
-confirmed end-user delivery. - OTP challenge validity, expiry, purpose,
-attempt limits, replay prevention and consumption are owned by
-`otp_challenges`; Notification records only track delivery. - Phase 1
-must support the minimum email delivery needed for Customer email OTP.
-This does not require introducing BullMQ solely for OTP; delivery may use
-the selected provider integration and reliability pattern. The broader
-notification worker/queue remains subject to the planned notification
-phase and technical approval.
+  payloads or logs. - Avoid placing full addresses, OTP values, access
+  tokens or unnecessary customer data in Redis payloads. - Fetch the
+  minimum required recipient data at send time and apply current privacy
+  rules. - Separate delivery status (`QUEUED`, `SENT`, `FAILED`,
+  `DELIVERED` where provider callbacks support it) from OTP challenge
+  status and business state. - Provider acceptance is not equivalent to
+  confirmed end-user delivery. - OTP challenge validity, expiry, purpose,
+  attempt limits, replay prevention and consumption are owned by
+  `otp_challenges`; Notification records only track delivery. - Phase 1
+  must support the minimum email delivery needed for Customer email OTP.
+  This does not require introducing BullMQ solely for OTP; delivery may use
+  the selected provider integration and reliability pattern. The broader
+  notification worker/queue remains subject to the planned notification
+  phase and technical approval.
 
 ### 16.10 Worker deployment and scaling
 
@@ -1608,18 +1641,18 @@ sensitive address details.
 
 ### 16.12 Graceful shutdown and deployment safety
 
--   Stop accepting new jobs during shutdown.
--   Allow active jobs to finish within a configured grace period or
-    close them safely so they can be retried.
--   Configure lock duration/stall detection based on real job execution
-    time.
--   Ensure a deployment does not mark unfinished business work as
-    completed.
--   Use backward-compatible job payload changes during rolling
-    deployments; version payload schemas when needed.
--   Keep workers compatible with the currently deployed API/database
-    schema during migration rollouts.
--   Test restart, Redis interruption and worker crash scenarios.
+- Stop accepting new jobs during shutdown.
+- Allow active jobs to finish within a configured grace period or
+  close them safely so they can be retried.
+- Configure lock duration/stall detection based on real job execution
+  time.
+- Ensure a deployment does not mark unfinished business work as
+  completed.
+- Use backward-compatible job payload changes during rolling
+  deployments; version payload schemas when needed.
+- Keep workers compatible with the currently deployed API/database
+  schema during migration rollouts.
+- Test restart, Redis interruption and worker crash scenarios.
 
 ### 16.13 Architecture decisions still requiring validation
 
@@ -1638,289 +1671,298 @@ hosting platform and existing deployment model. Do not add Redis/BullMQ
 dependencies or deployment configuration solely on the basis of this
 design document.
 
-------------------------------------------------------------------------
+---
 
 ## 17. Phase 1/2 queue usage boundary
 
-  -----------------------------------------------------------------------
-  Workflow                Phase 1/2 behavior      Queue behavior
-  ----------------------- ----------------------- -----------------------
-  Customer creates        Persist synchronously   No automated dispatch
-  Service Request         and return request      job
-                          result                  
+---
 
-  Product photo upload    Upload/validate using   Optional asynchronous
-                          selected media design   scanning only if
-                                                  approved
+Workflow Phase 1/2 behavior Queue behavior
 
-  Admin manually assigns  Validate and commit     No dispatch queue
-  Engineer                assignment              required
-                          transactionally         
+---
 
-  Engineer                Commit state transition No automated batch
-  accepts/rejects manual  transactionally         dispatch
-  assignment                                      
+Customer creates Persist synchronously No automated dispatch
+Service Request and return request job
+result
 
-  Audit/state history     Persist in the same     Do not rely on a
-                          business transaction    background job for
-                          where required          required audit writes
+Product photo upload Upload/validate using Optional asynchronous
+selected media design scanning only if
+approved
 
-  Customer email OTP      Persist OTP challenge   Email delivery and
-  delivery (Phase 1)      and Notification        delivery-attempt record
-                          records; deliver email  are required for auth;
-                                                  BullMQ is not mandated
+Admin manually assigns Validate and commit No dispatch queue
+Engineer assignment required
+transactionally
 
-  Broader Customer/       Product events and      Notification worker/
-  Engineer notifications  provider integration   queue can be introduced
-                          as approved             in Phase 4
+Engineer Commit state transition No automated batch
+accepts/rejects manual transactionally dispatch
+assignment
 
-  Automated Engineer      Not part of Phase 1/2   `dispatch-queue`
-  discovery/broadcast                             belongs to Phase 3
+Audit/state history Persist in the same Do not rely on a
+business transaction background job for
+where required required audit writes
 
-  Appointment reminders / Not part of Phase 1/2   `scheduled-queue` when
-  SLA timeouts                                    rules are approved
-  -----------------------------------------------------------------------
+Customer email OTP Persist OTP challenge Email delivery and
+delivery (Phase 1) and Notification delivery-attempt record
+records; deliver email are required for auth;
+BullMQ is not mandated
+
+Broader Customer/ Product events and Notification worker/
+Engineer notifications provider integration queue can be introduced
+as approved in Phase 4
+
+Automated Engineer Not part of Phase 1/2 `dispatch-queue`
+discovery/broadcast belongs to Phase 3
+
+Appointment reminders / Not part of Phase 1/2 `scheduled-queue` when
+SLA timeouts rules are approved
+-----------------------------------------------------------------------
 
 A queue may be introduced as shared infrastructure before its first
 business use, but do not add unused queues or asynchronous indirection
 to simple CRUD operations.
 
-------------------------------------------------------------------------
+---
 
 ## 18. Explicitly out of scope for this API contract
 
--   Automated batch dispatch execution and dispatch workers (Phase 3).
-    The reusable Redis/BullMQ architecture is specified in Section 16;
-    its implementation timing and hosting remain subject to technical
-    validation.
--   Appointment counter-proposals and rescheduling rules.
--   Customer/Engineer chat.
--   Service-execution OTP endpoints (the shared OTP model is defined here; service-stage triggers and API behavior are later-phase work) and geofence verification.
--   Detailed diagnosis and quotation approval.
--   Full spare procurement, stock reservation and runner dispatch.
--   Payment gateway integration.
--   Commission, escrow, wallet and payout.
--   Final dispute/liability rules.
--   Multi-engineer assignment.
--   Final ratings and rating-based dispatch weights.
--   Final certification exam design and disciplinary thresholds.
+- Automated batch dispatch execution and dispatch workers (Phase 3).
+  The reusable Redis/BullMQ architecture is specified in Section 16;
+  its implementation timing and hosting remain subject to technical
+  validation.
+- Appointment counter-proposals and rescheduling rules.
+- Customer/Engineer chat.
+- Service-execution OTP endpoints (the shared OTP model is defined here; service-stage triggers and API behavior are later-phase work) and geofence verification.
+- Detailed diagnosis and quotation approval.
+- Full spare procurement, stock reservation and runner dispatch.
+- Payment gateway integration.
+- Commission, escrow, wallet and payout.
+- Final dispute/liability rules.
+- Multi-engineer assignment.
+- Final ratings and rating-based dispatch weights.
+- Final certification exam design and disciplinary thresholds.
 
 ## 19. Open decisions required before production implementation
 
-  -------------------------------------------------------------------------
-  ID                      Decision                  Why it matters
-  ----------------------- ------------------------- -----------------------
-  API-OD-01               Customer authentication   Email OTP or OAuth are
-                          method and verification   the supported alternatives;
-                          policy                     finalize OAuth provider(s),
-                                                     account linking, OTP TTL,
-                                                     limits, sessions and recovery                    
+---
 
-  API-OD-02               Engineer authentication   Required before
-                          method and identity       Engineer self-service
-                          linkage                   APIs
+ID Decision Why it matters
 
-  API-OD-03               Exact Customer profile    Controls PII and
-                          fields                    validation
+---
 
-  API-OD-04               Address mandatory fields  Affects location
-                          and coordinate policy     eligibility and privacy
+API-OD-01 Customer authentication Email OTP or OAuth are
+method and verification the supported alternatives;
+policy finalize OAuth provider(s),
+account linking, OTP TTL,
+limits, sessions and recovery
 
-  API-OD-05               Product taxonomy and      Product registration
-                          mandatory fields          validation
+API-OD-02 Engineer authentication Required before
+method and identity Engineer self-service
+linkage APIs
 
-  API-OD-06               Serial number and         Prevents
-                          duplicate product policy  invalid/duplicate
-                                                    registrations
+API-OD-03 Exact Customer profile Controls PII and
+fields validation
 
-  API-OD-07               Media storage provider,   Required for secure
-                          limits and retention      photo upload
+API-OD-04 Address mandatory fields Affects location
+and coordinate policy eligibility and privacy
 
-  API-OD-08               Service category and      Request creation and
-                          issue taxonomy            Engineer skill matching
+API-OD-05 Product taxonomy and Product registration
+mandatory fields validation
 
-  API-OD-09               ASAP and scheduled        Appointment dependency
-                          request field semantics   
+API-OD-06 Serial number and Prevents
+duplicate product policy invalid/duplicate
+registrations
 
-  API-OD-10               Admin manual assignment   Operational
-                          scope and reassignment    authorization
-                          reason rules              
+API-OD-07 Media storage provider, Required for secure
+limits and retention photo upload
 
-  API-OD-11               Engineer identity and     Assignment
-                          credential lifecycle      accept/reject security
+API-OD-08 Service category and Request creation and
+issue taxonomy Engineer skill matching
 
-  API-OD-12               Exact meaning of          Dispatch and assignment
-                          verified/eligible         safety
-                          Engineer                  
+API-OD-09 ASAP and scheduled Appointment dependency
+request field semantics
 
-  API-OD-13               Customer cancellation     Request lifecycle
-                          transitions               integrity
+API-OD-10 Admin manual assignment Operational
+scope and reassignment authorization
+reason rules
 
-  API-OD-14               Vendor read access beyond Avoid accidental tenant
-                          Engineer directory        data exposure
+API-OD-11 Engineer identity and Assignment
+credential lifecycle accept/reject security
 
-  API-OD-15               List pagination and       API consistency
-                          response envelope         
-                          alignment                 
+API-OD-12 Exact meaning of Dispatch and assignment
+verified/eligible safety
+Engineer
 
-  API-OD-16               Redis hosting/provider    Determines deployment
-                          and network security      and operational
-                                                    ownership
+API-OD-13 Customer cancellation Request lifecycle
+transitions integrity
 
-  API-OD-17               BullMQ compatibility with Prevents unsupported
-                          the actual Node.js/NestJS package/runtime
-                          dependency set            assumptions
+API-OD-14 Vendor read access beyond Avoid accidental tenant
+Engineer directory data exposure
 
-  API-OD-18               Transactional outbox      Protects critical
-                          scope and publisher       events from
-                          deployment                PostgreSQL/Redis
-                                                    dual-write failure
+API-OD-15 List pagination and API consistency
+response envelope  
+alignment
 
-  API-OD-19               Queue                     Prevents duplicate side
-                          retry/backoff/retention   effects and unbounded
-                          and failed-job recovery   Redis growth
-                          policy                    
+API-OD-16 Redis hosting/provider Determines deployment
+and network security and operational
+ownership
 
-  API-OD-20               Notification              Determines notification
-                          provider/channels and     implementation and
-                          delivery-status semantics audit model
+API-OD-17 BullMQ compatibility with Prevents unsupported
+the actual Node.js/NestJS package/runtime
+dependency set assumptions
 
-  API-OD-21               Worker deployment         Determines production
-                          topology, monitoring and  operations; no
-                          scaling thresholds        immediate scale target
-                                                    is assumed
+API-OD-18 Transactional outbox Protects critical
+scope and publisher events from
+deployment PostgreSQL/Redis
+dual-write failure
 
-  API-OD-22               OTP purpose catalogue,    Defines which service
-                          service-stage triggers,   events issue OTPs, who
-                          recipient and channel     receives them and when
+API-OD-19 Queue Prevents duplicate side
+retry/backoff/retention effects and unbounded
+and failed-job recovery Redis growth
+policy
 
-  API-OD-23               File storage provider,    Determines upload
-                          protocol, limits, scan    infrastructure, security
-                          and retention policy      and lifecycle operations
+API-OD-20 Notification Determines notification
+provider/channels and implementation and
+delivery-status semantics audit model
 
-  API-OD-24               Notification provider,    Determines email OTP
-                          delivery retries and      delivery and later
-                          status callback policy    channel integrations
-  -------------------------------------------------------------------------
+API-OD-21 Worker deployment Determines production
+topology, monitoring and operations; no
+scaling thresholds immediate scale target
+is assumed
+
+API-OD-22 OTP purpose catalogue, Defines which service
+service-stage triggers, events issue OTPs, who
+recipient and channel receives them and when
+
+API-OD-23 File storage provider, Determines upload
+protocol, limits, scan infrastructure, security
+and retention policy and lifecycle operations
+
+API-OD-24 Notification provider, Determines email OTP
+delivery retries and delivery and later
+status callback policy channel integrations
+-------------------------------------------------------------------------
 
 ## 20. Implementation checklist
 
 ### Before coding
 
--   [ ] Read `AGENTS.md`.
--   [ ] Read `F1_PRODUCT_MASTER_SPEC_v1.0.1.md`.
--   [ ] Read `F1_EXISTING_BACKEND_AUDIT.md`.
--   [ ] Read this API contract and the phase roadmap.
--   [ ] Inspect current branch, commit and working tree.
--   [ ] Inspect existing modules, entities, migrations and Swagger route
-    inventory.
--   [ ] Confirm the identity principal shape and auth guards.
--   [ ] Review the centralized `otp_challenges`, `notifications`,
-    `notification_delivery_attempts` and `media_assets` logical models
-    against existing entities/migrations before creating tables.
--   [ ] Confirm email OTP and OAuth registration/authentication contracts;
-    do not add extra Customer registration fields.
--   [ ] Inspect the hosting environment and confirm Redis/BullMQ
-    package/runtime compatibility before adding dependencies.
--   [ ] Decide which business events require a transactional outbox; do
-    not assume every API operation needs a queue.
--   [ ] Confirm approved open decisions relevant to the assigned task.
+- [ ] Read `AGENTS.md`.
+- [ ] Read `F1_PRODUCT_MASTER_SPEC_v1.0.1.md`.
+- [ ] Read `F1_EXISTING_BACKEND_AUDIT.md`.
+- [ ] Read this API contract and the phase roadmap.
+- [ ] Inspect current branch, commit and working tree.
+- [ ] Inspect existing modules, entities, migrations and Swagger route
+      inventory.
+- [ ] Confirm the identity principal shape and auth guards.
+- [ ] Review the centralized `otp_challenges`, `notifications`,
+      `notification_delivery_attempts` and `media_assets` logical models
+      against existing entities/migrations before creating tables.
+- [ ] Confirm email OTP and OAuth registration/authentication contracts;
+      do not add extra Customer registration fields.
+- [ ] Inspect the hosting environment and confirm Redis/BullMQ
+      package/runtime compatibility before adding dependencies.
+- [ ] Decide which business events require a transactional outbox; do
+      not assume every API operation needs a queue.
+- [ ] Confirm approved open decisions relevant to the assigned task.
 
 ### During coding
 
--   [ ] Add/extend modules without duplicating existing domains.
--   [ ] Add migration(s); keep schema synchronization disabled.
--   [ ] Add DTOs with strict validation.
--   [ ] Derive actor and ownership IDs from authenticated principal.
--   [ ] Add service-level authorization/ownership predicates.
--   [ ] Add audit events for state transitions.
--   [ ] If background jobs are introduced, use stable event IDs,
-    idempotent consumers, bounded retries and failed-job recovery.
--   [ ] Add Swagger decorators and response DTOs.
--   [ ] Add unit and PostgreSQL integration tests.
--   [ ] Add Postman examples.
+- [ ] Add/extend modules without duplicating existing domains.
+- [ ] Add migration(s); keep schema synchronization disabled.
+- [ ] Add DTOs with strict validation.
+- [ ] Derive actor and ownership IDs from authenticated principal.
+- [ ] Add service-level authorization/ownership predicates.
+- [ ] Add audit events for state transitions.
+- [ ] If background jobs are introduced, use stable event IDs,
+      idempotent consumers, bounded retries and failed-job recovery.
+- [ ] Add Swagger decorators and response DTOs.
+- [ ] Add unit and PostgreSQL integration tests.
+- [ ] Add Postman examples.
 
 ### Before handoff
 
--   [ ] Build passes.
--   [ ] Lint passes.
--   [ ] Unit tests pass.
--   [ ] Integration/e2e tests pass.
--   [ ] Swagger reflects actual behavior.
--   [ ] Postman flow is reproducible.
--   [ ] No unauthorized cross-Customer/Vendor access.
--   [ ] No duplicate active assignment possible.
--   [ ] If workers are deployed, verify graceful shutdown, worker
-    restart, Redis interruption and duplicate-job behavior.
--   [ ] Customer email OTP and OAuth registration/login flows are explicitly covered in Swagger and Postman.
--   [ ] Customer email OTP registration accepts only the email address to start and the challenge/OTP to verify; no extra profile fields are required.
--   [ ] Email OTP registration creates exactly one Customer identity; login OTP never auto-registers.
--   [ ] OTP purpose binding, related-entity binding, expiry, resend cooldown, attempt limits, replay prevention and rate limits are tested.
--   [ ] Service-related OTP purposes can be represented in the shared OTP model without creating separate purpose-specific tables.
--   [ ] OTP delivery creates separate Notification/delivery-attempt records; no OTP plaintext is persisted or logged.
--   [ ] Product and issue files use the centralized file-management lifecycle, ownership checks and authorized retrieval.
--   [ ] Customer authentication cannot obtain or inherit Admin, Super Admin, Vendor or Engineer permissions.
--   [ ] Existing Admin/Super Admin login behavior remains unchanged.
--   [ ] Migrations and rollback considerations documented.
--   [ ] Files changed and known limitations reported.
+- [ ] Build passes.
+- [ ] Lint passes.
+- [ ] Unit tests pass.
+- [ ] Integration/e2e tests pass.
+- [ ] Swagger reflects actual behavior.
+- [ ] Postman flow is reproducible.
+- [ ] No unauthorized cross-Customer/Vendor access.
+- [ ] No duplicate active assignment possible.
+- [ ] If workers are deployed, verify graceful shutdown, worker
+      restart, Redis interruption and duplicate-job behavior.
+- [ ] Customer email OTP and OAuth registration/login flows are explicitly covered in Swagger and Postman.
+- [ ] Customer email OTP registration accepts only the email address to start and the challenge/OTP to verify; no extra profile fields are required.
+- [ ] Email OTP registration creates exactly one Customer identity; login OTP never auto-registers.
+- [ ] OTP purpose binding, related-entity binding, expiry, resend cooldown, attempt limits, replay prevention and rate limits are tested.
+- [ ] Service-related OTP purposes can be represented in the shared OTP model without creating separate purpose-specific tables.
+- [ ] OTP delivery creates separate Notification/delivery-attempt records; no OTP plaintext is persisted or logged.
+- [ ] Product and issue files use the centralized file-management lifecycle, ownership checks and authorized retrieval.
+- [ ] Customer authentication cannot obtain or inherit Admin, Super Admin, Vendor or Engineer permissions.
+- [ ] Existing Admin/Super Admin login behavior remains unchanged.
+- [ ] Migrations and rollback considerations documented.
+- [ ] Files changed and known limitations reported.
 
 ## 21. Document change history
 
-  ----------------------------------------------------------------------------
-  Version                 Date                    Summary
-  ----------------------- ----------------------- ----------------------------
-  1.0.0-draft             2026-12-01              Initial Phase 1/2 backend
-                                                  API contract. Proposed
-                                                  endpoints and DTOs are
-                                                  explicitly separated from
-                                                  existing API behavior and
-                                                  unresolved product
-                                                  decisions.
+---
 
-  1.1.0-draft             2026-12-01              Added Redis/BullMQ
-                                                  background-processing
-                                                  architecture, API/worker
-                                                  responsibility boundaries,
-                                                  transactional outbox,
-                                                  idempotency, retry/failure
-                                                  handling, dispatch safety,
-                                                  notification safeguards,
-                                                  deployment/scaling guidance,
-                                                  observability and Phase 1/2
-                                                  queue-use boundaries.
-                                                  Infrastructure choices
-                                                  remain proposed pending
-                                                  repository/runtime/hosting
-                                                  validation.
+Version Date Summary
 
-  1.2.0-draft             2026-12-01              Added explicit Customer
-                                                  self-registration and login
-                                                  API design, recommending
-                                                  mobile SMS OTP as the first
-                                                  method (pending approval),
-                                                  with separate Customer auth
-                                                  routes, flow rules, DTOs,
-                                                  security requirements and
-                                                  acceptance checks. Clarified
-                                                  that existing Admin/Super
-                                                  Admin login is not Customer
-                                                  self-registration and that
-                                                  shared auth infrastructure
-                                                  may be reused only after
-                                                  compatibility validation.
+---
 
-  1.3.0-draft             2026-12-01              Replaced the unapproved
-                                                  mobile-SMS-only Customer
-                                                  authentication proposal with
-                                                  the confirmed email OTP or
-                                                  OAuth alternatives; removed
-                                                  extra registration fields;
-                                                  added centralized reusable
-                                                  OTP challenge, separate
-                                                  Notification/delivery
-                                                  attempt models, service-OTP
-                                                  extension points and shared
-                                                  file-management model/API
-                                                  lifecycle and security
-                                                  requirements.
-  ----------------------------------------------------------------------------
+1.0.0-draft 2026-12-01 Initial Phase 1/2 backend
+API contract. Proposed
+endpoints and DTOs are
+explicitly separated from
+existing API behavior and
+unresolved product
+decisions.
+
+1.1.0-draft 2026-12-01 Added Redis/BullMQ
+background-processing
+architecture, API/worker
+responsibility boundaries,
+transactional outbox,
+idempotency, retry/failure
+handling, dispatch safety,
+notification safeguards,
+deployment/scaling guidance,
+observability and Phase 1/2
+queue-use boundaries.
+Infrastructure choices
+remain proposed pending
+repository/runtime/hosting
+validation.
+
+1.2.0-draft 2026-12-01 Added explicit Customer
+self-registration and login
+API design, recommending
+mobile SMS OTP as the first
+method (pending approval),
+with separate Customer auth
+routes, flow rules, DTOs,
+security requirements and
+acceptance checks. Clarified
+that existing Admin/Super
+Admin login is not Customer
+self-registration and that
+shared auth infrastructure
+may be reused only after
+compatibility validation.
+
+1.3.0-draft 2026-12-01 Replaced the unapproved
+mobile-SMS-only Customer
+authentication proposal with
+the confirmed email OTP or
+OAuth alternatives; removed
+extra registration fields;
+added centralized reusable
+OTP challenge, separate
+Notification/delivery
+attempt models, service-OTP
+extension points and shared
+file-management model/API
+lifecycle and security
+requirements.
+----------------------------------------------------------------------------
