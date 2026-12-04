@@ -1,16 +1,29 @@
-import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from "typeorm";
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  PrimaryColumn,
+  PrimaryGeneratedColumn,
+} from "typeorm";
 
-export enum OtpChannel { EMAIL = "EMAIL", SMS = "SMS" }
-export enum OtpPurpose { SIGNUP = "SIGNUP", LOGIN = "LOGIN", PASSWORD_RESET = "PASSWORD_RESET" }
-
+export enum OtpChannel {
+  EMAIL = "EMAIL",
+  SMS = "SMS",
+}
+export enum OtpPurpose {
+  SIGNUP = "SIGNUP",
+  LOGIN = "LOGIN",
+  PASSWORD_RESET = "PASSWORD_RESET",
+}
 
 @Entity("otp_records")
 @Index(["destination", "purpose", "createdAt"])
 @Index(["expiresAt"])
 export class OtpRecord {
-  @PrimaryGeneratedColumn()
-  id: number;
-  
+  @PrimaryColumn({ name: "id", type: "varchar", length: 64, nullable: false })
+  id: string;
+
   @Column({ name: "channel", type: "enum", enum: OtpChannel, nullable: false })
   channel: OtpChannel;
 
@@ -23,7 +36,7 @@ export class OtpRecord {
   @Column({ name: "user_id", type: "varchar", nullable: false })
   userId: string;
 
-  @Column({ name: "consumed_at", type: "timestamptz", default: true })
+  @Column({ name: "consumed_at", type: "timestamptz", nullable: true })
   consumedAt: Date | null;
 
   @Column({ name: "expires_at", type: "timestamptz", nullable: false })
@@ -35,8 +48,8 @@ export class OtpRecord {
   @Column({ name: "max_attempts", type: "int", default: 3 })
   maxAttempts: number;
 
-  @Column({ name: "otp_hash", type: "varchar", nullable: false })
-  otpHash: string;
+  @Column({ name: "verifier", type: "varchar", nullable: false })
+  verifier: string;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz", default: () => "CURRENT_TIMESTAMP" })
   createdAt: Date;

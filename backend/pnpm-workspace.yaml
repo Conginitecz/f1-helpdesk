@@ -1,3 +1,4 @@
 allowBuilds:
   esbuild: true
   "@scarf/scarf": false
+  argon2: true
