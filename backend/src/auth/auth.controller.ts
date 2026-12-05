@@ -60,9 +60,7 @@ export class AuthController {
   @ApiOperation({ summary: "Return the authenticated user profile" })
   @ApiOkResponse({ type: MeResponseDto })
   @ApiNotFoundError("Authenticated user row was not found.")
-  getMe(
-    
-  ): Promise<MeResponse> {
+  getMe(@CurrentUser() user: AuthenticatedUser): Promise<MeResponse> {
     return this.authService.getMe(user.userId, user.role);
   }
 }

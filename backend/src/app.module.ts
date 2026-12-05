@@ -11,6 +11,9 @@ import { MasterDataModule } from './master-data/master-data.module.js';
 import { InventoryModule } from './inventory/inventory.module.js';
 import { ConfigurationsModule } from './configurations/configurations.module.js';
 import { StatusRequestsModule } from './status-requests/status-requests.module.js';
+import { CustAuthModule } from './customer/auth/cust-auth.module.js';
+import { MailerModule } from './security/mailer/mailer.module.js';
+import { PasswordModule } from './security/password/password.module.js';
 
 @Module({
   imports: [
@@ -34,6 +37,9 @@ import { StatusRequestsModule } from './status-requests/status-requests.module.j
     InventoryModule,
     ConfigurationsModule,
     StatusRequestsModule,
+    CustAuthModule,
+    MailerModule,
+    PasswordModule
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -5,6 +5,7 @@ import {
   Index,
   PrimaryColumn,
   PrimaryGeneratedColumn,
+  UpdateDateColumn,
 } from "typeorm";
 
 export enum OtpChannel {
@@ -48,9 +49,15 @@ export class OtpRecord {
   @Column({ name: "max_attempts", type: "int", default: 3 })
   maxAttempts: number;
 
+  @Column({ name: "resend_count", type: "int", default: 0, nullable: false })
+  resendCount: number;
+
   @Column({ name: "verifier", type: "varchar", nullable: false })
   verifier: string;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz", default: () => "CURRENT_TIMESTAMP" })
   createdAt: Date;
+
+  @UpdateDateColumn({ name: "updated_at", type: "timestamptz", default: () => "CURRENT_TIMESTAMP" })
+  updatedAt: Date;
 }

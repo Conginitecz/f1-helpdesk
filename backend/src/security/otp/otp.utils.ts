@@ -1,15 +1,6 @@
 import { createHmac, randomInt, randomUUID, timingSafeEqual } from "crypto";
 import { OtpPurpose } from "./otp-record.entity.js";
 
-export enum OtpMessageContent{
-  EMAIL = "Your OTP for F1 Helpdesk is: {{OTP}}. It is valid for {{DURATION}} minutes.",
-  SMS = "Your OTP for F1 Helpdesk is: {{OTP}}. It is valid for {{DURATION}} minutes. "
-}
-
-export enum OtpSubjectContent{
-  EMAIL = "F1 Helpdesk OTP Verification"
-}
-
 export function generateOTP(length: number = 6): string {
   return randomInt(0, Math.pow(10, length)).toString().padStart(length, "0");
 }
@@ -46,8 +37,9 @@ export function startGenerationOfOtpId(
   const otp = otp1 || generateOTP();
   const challengerId = challengerId1 || randomUUID();
 
+  const expiryInMinutes = parseInt(process.env.OTP_EXPIRY_MINUTES || "0", 10);
   const secretFinal = process.env.HMAC_OTP_SECRET;
-  const durationFinal = duration || parseInt(process.env.OTP_EXPIRY_MINUTES || "0", 10) * 60000;
+  const durationFinal = duration || expiryInMinutes * 60000;
   const maxAttemptsFinal = maxAttempts || parseInt(process.env.OTP_MAX_ATTEMPTS || "0", 10);
 
   if (!secretFinal) {
@@ -72,5 +64,6 @@ export function startGenerationOfOtpId(
     emailOrMobile,
     expiresAt: new Date(Date.now() + durationFinal),
     maxAttemptsFinal,
+    expiryInMinutes,
   };
 }

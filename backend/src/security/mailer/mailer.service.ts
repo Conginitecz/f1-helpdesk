@@ -1,5 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import * as nodemailer from "nodemailer";
+import { MailMessageContentHtml, MailMessageContentText, MailSubjectContent } from "./mailer.enum.js";
+import { OtpMailerRequestDto } from "./mailerRequest.dto.js";
 
 @Injectable()
 export class MailerService {
@@ -19,8 +21,16 @@ export class MailerService {
         });
     }
 
+    async sendOtpEmail(dto: OtpMailerRequestDto): Promise<void> {
+        const subject = MailSubjectContent.EMAIL;
+        const text =  MailMessageContentText.EMAIL.replace("{{OTP}}", dto.otp).replace("{{DURATION}}", dto.duration.toString());
+        const html = MailMessageContentHtml.EMAIL.replace("{{OTP}}", dto.otp).replace("{{DURATION}}", dto.duration.toString());
+
+        await this.sendMail(dto.to, subject, text, html);
+    }
+
     // Implement mailer-related logic here, such as sending emails
-    async sendMail(to: string, subject: string, text: string, html?: string): Promise<void> {
+    private async sendMail(to: string, subject: string, text: string, html?: string): Promise<void> {
         try {
             const info = await this.transporter.sendMail({
                 from: process.env.EMAIL_GATEWAY_FROM_MAIL, // sender address

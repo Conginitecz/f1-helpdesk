@@ -3,48 +3,57 @@ import { Customer } from "./customer.entity.js";
 import { DataSource, Repository } from "typeorm";
 import { CustomerAddress } from "./customer-address.entity.js";
 import { JwtService } from "@nestjs/jwt";
-import { CreateCustomerDto } from "./create-customer.dto.js";
+import {
+  CreateCustomerRequestDto,
+  LoginCustomerReqDto,
+  ResendCustomerOtpRequestDto,
+  VerifyCustomerOtpRequestDto,
+} from "./customerRequest.dto.js";
 import bcrypt from "bcryptjs";
 import { PasswordService } from "../../security/password/password.service.js";
 import { isOtpValid, startGenerationOfOtpId } from "../../security/otp/otp.utils.js";
 import { OtpChannel, OtpPurpose } from "../../security/otp/otp-record.entity.js";
-import { ConflictException, UnauthorizedException } from "@nestjs/common";
+import { ConflictException, Injectable, UnauthorizedException } from "@nestjs/common";
 import { Role } from "../../auth/roles.enum.js";
+import { MailerService } from "../../security/mailer/mailer.service.js";
 
+@Injectable()
 export class CustAuthService {
   constructor(
     @InjectRepository(Customer)
     private readonly customersRepo: Repository<Customer>,
-    @InjectRepository(CustomerAddress)
-    private readonly customerAddressesRepo: Repository<CustomerAddress>,
+    private readonly mailerService: MailerService,
     private readonly dataSource: DataSource,
     private readonly passwordService: PasswordService,
     private readonly jwtService: JwtService,
   ) {}
 
-  async registerCustomer(customerData: CreateCustomerDto) {
+  async registerCustomer(customerData: CreateCustomerRequestDto) {
     // Create a new customer entity
     const passwordHash = await this.passwordService.hashPassword(customerData.password); // Hash the password before saving
     try {
       return await this.dataSource.transaction(async (manager) => {
+        const normalizedEmail = customerData.email.toLowerCase().trim();
         const existingCustomer = await manager.findOne(Customer, {
-          where: { email: customerData.email, isActive: true },
+          where: { email: normalizedEmail, isActive: true },
         });
 
         if (existingCustomer) {
-          throw new Error(`Customer with email ${customerData.email} already exists.`);
+          throw new Error(`Customer with email ${normalizedEmail} already exists.`);
         }
 
         const newCustomer = manager.create(Customer, {
           customerName: customerData.custName,
-          email: customerData.email,
+          email: normalizedEmail,
           contactNumber: customerData.contactNumber,
           passwordHash: passwordHash, // In a real application, hash the password before saving
           isActive: false, // Set to false until email verification is done
         });
 
+        await manager.save(newCustomer);
+
         const newAddress = manager.create(CustomerAddress, {
-          customerId: newCustomer.id,
+          customer: newCustomer,
           label: customerData.address.label,
           addressLine1: customerData.address.address_Line1,
           addressLine2: customerData.address.address_Line2,
@@ -59,12 +68,12 @@ export class CustAuthService {
           isActive: false, // Set to false until email verification is done
         });
 
-        await manager.save(newCustomer);
         await manager.save(newAddress);
 
         const noralizedEmail = newCustomer.email.toLowerCase().trim();
 
         const otpDetails = startGenerationOfOtpId(noralizedEmail, OtpPurpose.SIGNUP);
+        // console.log(otpDetails);
 
         const otpRecord = manager.create("OtpRecord", {
           id: otpDetails.challengerId,
@@ -75,11 +84,16 @@ export class CustAuthService {
           purpose: otpDetails.purpose,
           maxAttempts: otpDetails.maxAttemptsFinal,
           verifier: otpDetails.otpId,
+          resendCount: 0,
         });
 
         await manager.save(otpRecord);
 
-        
+        this.mailerService.sendOtpEmail({
+          to: noralizedEmail,
+          otp: otpDetails.otp,
+          duration: otpDetails.expiryInMinutes,
+        });
 
         // // Generate a JWT token for the new customer
         // const payload = { sub: newCustomer.id, email: newCustomer.email };
@@ -92,16 +106,17 @@ export class CustAuthService {
     }
   }
 
-  async verifyCustomerOtp(otp: string, challengeId: string, purpose: OtpPurpose): Promise<any> {
+  async verifyCustomerOtp(dto: VerifyCustomerOtpRequestDto): Promise<any> {
     const outcome = await this.dataSource.transaction(async (manager) => {
       const challengeRepo = manager.getRepository("OtpRecord");
 
       // Lock the challenge to prevent concurrent consumption.
       const challenge = await challengeRepo.findOne({
-        where: { id: challengeId },
+        where: { id: dto.challengeId },
         lock: { mode: "pessimistic_write" },
       });
 
+      console.log(challenge, 34343);
       if (!challenge) {
         return { status: "INVALID" as const };
       }
@@ -109,7 +124,7 @@ export class CustAuthService {
       const now = new Date();
 
       if (
-        challenge.purpose !== purpose ||
+        challenge.purpose !== dto.purpose ||
         challenge.consumedAt ||
         challenge.revokedAt ||
         challenge.expiresAt <= now ||
@@ -123,11 +138,13 @@ export class CustAuthService {
         challenge.purpose,
         challenge.expiresAt.getTime() - now.getTime(),
         challenge.maxAttempts,
-        otp,
+        dto.otp,
         challenge.id,
       );
 
       const isValid = isOtpValid(submittedVerifier.otpId, challenge.verifier);
+
+      console.log(submittedVerifier.otpId, challenge.verifier, isValid);
 
       if (!isValid) {
         challenge.failedAttempts += 1;
@@ -152,44 +169,38 @@ export class CustAuthService {
           email: challenge.destination,
         },
       });
+      if (!existingCustomer) {
+        return { status: "INVALID" as const };
+      }
 
       const existingAddress = await manager.getRepository(CustomerAddress).findOne({
         where: {
-          customerId: existingCustomer?.id,
+          customerId: existingCustomer.id,
         },
       });
-
-      if (existingCustomer && existingAddress) {
-        challenge.consumedAt = now;
-        await challengeRepo.save(challenge);
-
-        if (!existingCustomer?.isActive) {
-          existingCustomer.isActive = true;
-          existingCustomer.emailVerifiedAt = now;
-          existingAddress.isActive = true;
-        } else {
-          return { status: "ALREADY_REGISTERED" as const };
-        }
+      if (!existingAddress) {
+        return { status: "INVALID" as const };
       }
 
-      // Consume OTP and create identity in the SAME transaction.
-      //   challenge.consumedAt = now;
+      if (existingCustomer.isActive) {
+        return { status: "ALREADY_REGISTERED" as const };
+      }
+
+      // Consume OTP and activate identity in the SAME transaction.
+      challenge.consumedAt = now;
       await challengeRepo.save(challenge);
 
-      //   const customer = identityRepo.update({
-      //     where: { email: challenge.destination },
-      //     email: challenge.destination,
-      //     emailVerifiedAt: now,
-      //     status: "ACTIVE",
-      //   });
+      existingCustomer.isActive = true;
+      existingCustomer.emailVerifiedAt = now;
+      existingAddress.isActive = true;
 
       await manager.save(existingCustomer);
       await manager.save(existingAddress);
 
       return {
         status: "CREATED" as const,
-        customerId: existingCustomer?.id,
-        email: existingCustomer?.email,
+        customerId: existingCustomer.id,
+        email: existingCustomer.email,
       };
     });
 
@@ -212,20 +223,22 @@ export class CustAuthService {
       message: "Customer registration successful.",
     };
   }
-  async loginCustomer(email: string, password: string): Promise<{ token: string }> {
-    const customer = await this.customersRepo.findOne({ where: { email } });
+
+  async loginCustomer(dto: LoginCustomerReqDto): Promise<{ token: string }> {
+    const customer = await this.customersRepo.findOne({ where: { email: dto.emailId } });
 
     if (!customer || !customer.isActive) {
       throw new UnauthorizedException("Invalid email or password.");
     }
     if (!customer.emailVerifiedAt) {
-        throw new UnauthorizedException("Email not verified. Please verify your email before logging in.");
+      throw new UnauthorizedException(
+        "Email not verified. Please verify your email before logging in.",
+      );
     }
 
-    const isPasswordValid = customer?.passwordHash && await this.passwordService.verifyPassword(
-      customer.passwordHash,
-      password,
-    );
+    const isPasswordValid =
+      customer?.passwordHash &&
+      (await this.passwordService.verifyPassword(customer.passwordHash, dto.password));
 
     if (!isPasswordValid) {
       throw new UnauthorizedException("Invalid email or password.");
@@ -233,5 +246,55 @@ export class CustAuthService {
 
     return this.passwordService.issueToken(customer.id, Role.CUSTOMER);
   }
-    
+
+  async resendOtp(dto: ResendCustomerOtpRequestDto): Promise<void> {
+    const maxResendOtpCount = process.env.OTP_MAX_RETRY_COUNT || 0;
+    await this.dataSource.transaction(async (manager) => {
+      const challengeRepo = manager.getRepository("OtpRecord");
+
+      // Lock the challenge to prevent concurrent consumption.
+      const challenge = await challengeRepo.findOne({
+        where: { id: dto.challengeId },
+        lock: { mode: "pessimistic_write" },
+      });
+
+      if (!challenge) {
+        return { status: "INVALID" as const };
+      }
+
+      const now = new Date();
+
+      if (
+        challenge.consumedAt ||
+        challenge.revokedAt ||
+        challenge.failedAttempts >= challenge.maxAttempts ||
+        challenge.resendCount >= maxResendOtpCount
+      ) {
+        return { status: "INVALID" as const };
+      }
+
+      const submittedVerifier = startGenerationOfOtpId(
+        challenge.destination,
+        challenge.purpose as OtpPurpose,
+        undefined,
+        challenge.maxAttempts,
+        undefined,
+        challenge.id,
+      );
+
+      challenge.verifier = submittedVerifier.otpId;
+      challenge.resendCount += 1;
+      challenge.expiresAt = submittedVerifier.expiresAt;
+
+      await manager.save(challenge);
+
+      this.mailerService.sendOtpEmail({
+        otp: submittedVerifier.otp,
+        to: challenge.destination,
+        duration: submittedVerifier.expiryInMinutes,
+      });
+
+      return challenge;
+    });
+  }
 }

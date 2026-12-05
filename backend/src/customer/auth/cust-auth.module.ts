@@ -6,10 +6,11 @@ import { PasswordModule } from "../../security/password/password.module.js";
 import { MailerModule } from "../../security/mailer/mailer.module.js";
 import { CustAuthController } from "./cust-auth.controller.js";
 import { CustAuthService } from "./cust-auth.service.js";
+import { OtpRecord } from "../../security/otp/otp-record.entity.js";
 
 
 @Module({
-    imports: [TypeOrmModule.forFeature([Customer, CustomerAddress, ]), PasswordModule, MailerModule],
+    imports: [TypeOrmModule.forFeature([Customer, CustomerAddress, OtpRecord ]), PasswordModule, MailerModule],
     controllers: [CustAuthController],
     providers: [CustAuthService],
     exports: [CustAuthService],
